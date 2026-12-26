@@ -1,6 +1,7 @@
 package io.github.mohsenbernaoui.helpdesk.ticket;
 
 import io.github.mohsenbernaoui.helpdesk.sla.SlaState;
+import io.github.mohsenbernaoui.helpdesk.rating.Ratings;
 import java.time.Instant;
 import java.util.List;
 
@@ -33,7 +34,7 @@ public final class TicketViews {
     }
 
     public record Detail(Summary ticket, String description, String customerEmail, List<TicketStatus> allowedStatuses,
-            List<Comment> comments, List<Event> history) {
+            List<Comment> comments, List<Event> history, Ratings.Rating rating) {
     }
 
     public record Queue(List<Summary> items, int page, int size, long total) {

@@ -19,7 +19,11 @@ import io.github.mohsenbernaoui.helpdesk.user.UserAccount;
 import io.github.mohsenbernaoui.helpdesk.user.UserRepository;
 import java.time.Clock;
 import java.time.Duration;
+import io.github.mohsenbernaoui.helpdesk.rating.Ratings;
+import io.github.mohsenbernaoui.helpdesk.sla.SlaState;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.boot.ApplicationArguments;
@@ -34,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("demo")
 class DemoData implements ApplicationRunner {
 
-    private static final String PASSWORD = "demo1234";
+    static final String PASSWORD = "demo1234";
 
     private final UserRepository users;
     private final TeamRepository teams;
@@ -47,10 +51,11 @@ class DemoData implements ApplicationRunner {
     private final SlaMonitor sla;
     private final PasswordEncoder passwords;
     private final Clock clock;
+    private final Ratings ratings;
 
     DemoData(UserRepository users, TeamRepository teams, CategoryRepository categories, SlaPolicyRepository policies,
             TicketRepository tickets, TicketCommentRepository comments, TicketHistoryRepository history,
-            RoutingService routing, SlaMonitor sla, PasswordEncoder passwords, Clock clock) {
+            RoutingService routing, SlaMonitor sla, PasswordEncoder passwords, Ratings ratings, Clock clock) {
         this.users = users;
         this.teams = teams;
         this.categories = categories;
@@ -62,6 +67,7 @@ class DemoData implements ApplicationRunner {
         this.sla = sla;
         this.passwords = passwords;
         this.clock = clock;
+        this.ratings = ratings;
     }
 
     /** replyAfter and resolveAfter are minutes from opening, or null if it has not happened. */
@@ -102,7 +108,7 @@ class DemoData implements ApplicationRunner {
         var categoryByName = categories.findAll().stream()
                 .collect(Collectors.toMap(c -> c.getName(), c -> c));
         Instant now = clock.instant();
-        for (Seed seed : seeds) {
+        for (Seed seed : Stream.concat(history(seeds), Stream.of(seeds)).toList()) {
             Instant opened = now.minus(Duration.ofMinutes(seed.minutesAgo()));
             var ticket = Ticket.open(seed.subject(), "Reported by the customer: " + seed.subject() + ".",
                     seed.customer(), seed.customer().toLowerCase().replaceAll("[^a-z]+", ".") + "@example.com",
@@ -122,7 +128,51 @@ class DemoData implements ApplicationRunner {
                     .sorted()
                     .forEach(moment -> sla.refresh(ticket, moment));
             sla.refresh(ticket, now);
+            if (seed.resolveAfter() != null) {
+                tickets.flush();
+                rate(ticket, opened.plus(Duration.ofMinutes(seed.resolveAfter())), now);
+            }
         }
+    }
+
+    /** A month of finished work, so the trend chart has something to show. Fixed seed: every start looks alike. */
+    private static Stream<Seed> history(Seed[] current) {
+        var random = new Random(7);
+        var out = new ArrayList<Seed>();
+        for (int day = 29; day >= 3; day--) {
+            for (int n = 1 + random.nextInt(3); n > 0; n--) {
+                var like = current[random.nextInt(current.length)];
+                // Mostly well inside the targets, sometimes far outside them.
+                int resolve = random.nextInt(6) == 0
+                        ? allowed(like.priority()) + 30 + random.nextInt(300)
+                        : 20 + random.nextInt(allowed(like.priority()) / 2);
+                int reply = Math.min(resolve - 1, 3 + random.nextInt(10));
+                out.add(new Seed(like.subject(), like.category(), like.priority(), like.customer(),
+                        day * 1440 + random.nextInt(600), reply, null, resolve));
+            }
+        }
+        return out.stream();
+    }
+
+    /** Resolution targets of the default policies, in minutes. */
+    private static int allowed(Priority priority) {
+        return switch (priority) {
+            case URGENT -> 240;
+            case HIGH -> 480;
+            case MEDIUM -> 1440;
+            case LOW -> 2880;
+        };
+    }
+
+    private void rate(Ticket ticket, Instant resolved, Instant now) {
+        ratings.invite(ticket.getId());
+        Instant answered = resolved.plus(Duration.ofHours(2));
+        // Not every customer answers.
+        if (ticket.getId() % 3 == 0 || answered.isAfter(now)) {
+            return;
+        }
+        int score = (ticket.getSlaState() == SlaState.BREACHED ? 2 : 4) + (int) (ticket.getId() % 2);
+        ratings.record(ratings.of(ticket.getId()).orElseThrow().token(), score, null, answered);
     }
 
     private void replay(Ticket ticket, Seed seed, Instant opened, String agent) {

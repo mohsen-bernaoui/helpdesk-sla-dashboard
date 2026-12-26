@@ -2,6 +2,7 @@ package io.github.mohsenbernaoui.helpdesk.ticket;
 
 import io.github.mohsenbernaoui.helpdesk.live.QueueCache;
 import io.github.mohsenbernaoui.helpdesk.live.TicketChanged;
+import io.github.mohsenbernaoui.helpdesk.rating.Ratings;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaMonitor;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaPolicyRepository;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaState;
@@ -52,12 +53,13 @@ public class TicketService {
     private final RoutingService routing;
     private final SlaMonitor sla;
     private final QueueCache cache;
+    private final Ratings ratings;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public TicketService(TicketRepository tickets, TicketCommentRepository comments, TicketHistoryRepository history,
             CategoryRepository categories, SlaPolicyRepository policies, UserRepository users, RoutingService routing,
-            SlaMonitor sla, QueueCache cache, ApplicationEventPublisher events, Clock clock) {
+            SlaMonitor sla, QueueCache cache, Ratings ratings, ApplicationEventPublisher events, Clock clock) {
         this.tickets = tickets;
         this.comments = comments;
         this.history = history;
@@ -67,6 +69,7 @@ public class TicketService {
         this.routing = routing;
         this.sla = sla;
         this.cache = cache;
+        this.ratings = ratings;
         this.events = events;
         this.clock = clock;
     }
@@ -129,6 +132,9 @@ public class TicketService {
         var from = ticket.getStatus();
         ticket.changeStatus(to, now);
         log(ticket, actor, "Changed status from " + from.label() + " to " + to.label(), now);
+        if (to == TicketStatus.RESOLVED) {
+            ratings.invite(ticket.getId());
+        }
         return saved(ticket, now);
     }
 
@@ -189,7 +195,8 @@ public class TicketService {
                         .toList(),
                 history.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId()).stream()
                         .map(h -> new TicketViews.Event(h.getId(), h.getActor(), h.getDetail(), h.getCreatedAt()))
-                        .toList());
+                        .toList(),
+                ratings.of(ticket.getId()).orElse(null));
     }
 
     private static ResponseStatusException noSuchTicket() {

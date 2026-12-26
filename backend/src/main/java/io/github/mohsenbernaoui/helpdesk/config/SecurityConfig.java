@@ -51,11 +51,12 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         // The WebSocket handshake is open; the token is checked on STOMP CONNECT.
-                        .requestMatchers("/api/auth/login", "/ws", "/error", "/actuator/health/**",
+                        .requestMatchers("/api/auth/login", "/api/auth/demo", "/api/public/**", "/ws", "/error",
+                                "/actuator/health/**",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/sla-policies/*", "/api/tickets/*/assignee")
                                 .hasRole("SUPERVISOR")
-                        .requestMatchers("/api/users/**").hasRole("SUPERVISOR")
+                        .requestMatchers("/api/users/**", "/api/reports/sla.csv").hasRole("SUPERVISOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .build();
