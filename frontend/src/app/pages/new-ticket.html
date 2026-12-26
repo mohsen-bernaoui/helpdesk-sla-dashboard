@@ -1,0 +1,86 @@
+<div class="max-w-2xl">
+  <h1 tabindex="-1" class="mb-4 text-2xl font-semibold focus:outline-none">New ticket</h1>
+
+  @if (categories.error()) {
+    <app-load-error
+      title="Categories did not load"
+      [error]="categories.error()"
+      (retry)="categories.reload()"
+    />
+  }
+
+  <form [formGroup]="form" (ngSubmit)="create()" hlmFieldGroup novalidate>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div hlmField>
+        <label hlmFieldLabel for="customerName">Customer name</label>
+        <input
+          hlmInput
+          id="customerName"
+          formControlName="customerName"
+          autocomplete="off"
+          maxlength="100"
+        />
+        <hlm-field-error>Enter the customer's name.</hlm-field-error>
+      </div>
+      <div hlmField>
+        <label hlmFieldLabel for="customerEmail">Customer email</label>
+        <input
+          hlmInput
+          id="customerEmail"
+          type="email"
+          formControlName="customerEmail"
+          autocomplete="off"
+          maxlength="160"
+        />
+        <hlm-field-error>Enter an email address such as name&#64;example.com.</hlm-field-error>
+      </div>
+    </div>
+    <div hlmField>
+      <label hlmFieldLabel for="subject">Subject</label>
+      <input hlmInput id="subject" formControlName="subject" maxlength="160" />
+      <hlm-field-error>Summarise the problem in one line.</hlm-field-error>
+    </div>
+    <div hlmField>
+      <label hlmFieldLabel for="description">What happened</label>
+      <textarea
+        hlmTextarea
+        id="description"
+        rows="5"
+        formControlName="description"
+        maxlength="5000"
+      ></textarea>
+      <hlm-field-error>Describe the problem.</hlm-field-error>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div hlmField>
+        <label hlmFieldLabel for="category">Category</label>
+        <hlm-native-select selectId="category" formControlName="categoryId">
+          <option hlmNativeSelectOption value="">Choose a category</option>
+          @if (categories.hasValue()) {
+            @for (c of categories.value(); track c.id) {
+              <option hlmNativeSelectOption [value]="'' + c.id">{{ c.name }} ({{ c.team }})</option>
+            }
+          }
+        </hlm-native-select>
+        <hlm-field-error>Choose a category so the ticket reaches the right team.</hlm-field-error>
+      </div>
+      <div hlmField>
+        <label hlmFieldLabel for="priority">Priority</label>
+        <hlm-native-select selectId="priority" formControlName="priority">
+          @for (p of priorities; track p) {
+            <option hlmNativeSelectOption [value]="p">{{ priorityLabel[p] }}</option>
+          }
+        </hlm-native-select>
+      </div>
+    </div>
+    @if (error()) {
+      <p role="alert" class="text-destructive text-sm">{{ error() }}</p>
+    }
+    <div class="flex gap-2">
+      <button hlmBtn type="submit" [disabled]="busy()">
+        {{ busy() ? 'Creating…' : 'Create ticket' }}
+      </button>
+      <a hlmBtn variant="ghost" routerLink="/tickets">Cancel</a>
+    </div>
+  </form>
+</div>

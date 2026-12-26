@@ -1,0 +1,155 @@
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 tabindex="-1" class="text-2xl font-semibold focus:outline-none">Ticket queue</h1>
+  <a hlmBtn routerLink="/tickets/new">New ticket</a>
+</div>
+
+<div class="mb-4 flex flex-wrap items-end gap-3" role="group" aria-label="Filters">
+  <label class="grid gap-1 text-xs font-medium">
+    Status
+    <hlm-native-select
+      selectId="filter-status"
+      [value]="status() ?? 'ACTIVE'"
+      (valueChange)="filter({ status: $event === 'ACTIVE' ? null : $event })"
+    >
+      <option hlmNativeSelectOption value="ACTIVE">Not resolved</option>
+      <option hlmNativeSelectOption value="ALL">All tickets</option>
+      @for (s of statuses; track s[0]) {
+        <option hlmNativeSelectOption [value]="s[0]">{{ s[1] }}</option>
+      }
+    </hlm-native-select>
+  </label>
+  <label class="grid gap-1 text-xs font-medium">
+    Priority
+    <hlm-native-select
+      selectId="filter-priority"
+      [value]="priority() ?? ''"
+      (valueChange)="filter({ priority: $event || null })"
+    >
+      <option hlmNativeSelectOption value="">Any priority</option>
+      @for (p of priorities; track p) {
+        <option hlmNativeSelectOption [value]="p">{{ priorityLabel[p] }}</option>
+      }
+    </hlm-native-select>
+  </label>
+  <label class="grid gap-1 text-xs font-medium">
+    SLA
+    <hlm-native-select
+      selectId="filter-sla"
+      [value]="sla() ?? ''"
+      (valueChange)="filter({ sla: $event || null })"
+    >
+      <option hlmNativeSelectOption value="">Any state</option>
+      <option hlmNativeSelectOption value="ON_TRACK">On track</option>
+      <option hlmNativeSelectOption value="AT_RISK">At risk</option>
+      <option hlmNativeSelectOption value="BREACHED">Breached</option>
+    </hlm-native-select>
+  </label>
+  <button
+    hlmBtn
+    type="button"
+    [variant]="mine() ? 'secondary' : 'outline'"
+    [attr.aria-pressed]="!!mine()"
+    (click)="filter({ mine: mine() ? null : 'true' })"
+  >
+    Assigned to me
+  </button>
+  @if (filtered()) {
+    <button hlmBtn type="button" variant="ghost" (click)="clear()">Clear filters</button>
+  }
+</div>
+
+@if (queue.error()) {
+  <app-load-error title="The queue did not load" [error]="queue.error()" (retry)="queue.reload()" />
+} @else if (!queue.hasValue()) {
+  <div class="grid gap-2" aria-label="Loading tickets">
+    @for (row of [1, 2, 3, 4, 5]; track row) {
+      <div hlmSkeleton class="h-12 w-full"></div>
+    }
+  </div>
+} @else if (queue.value().items.length === 0) {
+  <div hlmEmpty class="rounded-lg border">
+    <div hlmEmptyHeader>
+      <div hlmEmptyTitle>
+        {{ filtered() ? 'No tickets match these filters' : 'No open tickets' }}
+      </div>
+      <p hlmEmptyDescription>
+        {{ filtered() ? 'Try removing a filter.' : 'New tickets will appear here as they arrive.' }}
+      </p>
+    </div>
+    @if (filtered()) {
+      <button hlmBtn variant="outline" type="button" (click)="clear()">Clear filters</button>
+    }
+  </div>
+} @else {
+  <div
+    hlmTableContainer
+    class="bg-card relative overflow-x-auto rounded-lg border"
+    tabindex="0"
+    role="region"
+    aria-label="Tickets"
+  >
+    <table hlmTable>
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh scope="col">Ticket</th>
+          <th hlmTh scope="col">Time left</th>
+          <th hlmTh scope="col">SLA</th>
+          <th hlmTh scope="col" class="hidden md:table-cell">Priority</th>
+          <th hlmTh scope="col" class="hidden md:table-cell">Status</th>
+          <th hlmTh scope="col" class="hidden lg:table-cell">Assignee</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (ticket of queue.value().items; track ticket.id) {
+          <tr hlmTr [class.fade-in]="fresh().has(ticket.id)">
+            <td hlmTd class="max-w-48 whitespace-normal sm:max-w-md">
+              <a
+                class="font-medium break-words underline-offset-4 hover:underline"
+                [routerLink]="['/tickets', ticket.id]"
+              >
+                #{{ ticket.id }} {{ ticket.subject }}
+              </a>
+              <span class="text-muted-foreground block text-xs break-words"
+                >{{ ticket.customerName }} · {{ ticket.category }}</span
+              >
+            </td>
+            <td hlmTd><app-time-left [ticket]="ticket" /></td>
+            <td hlmTd><app-sla-badge [state]="ticket.slaState" /></td>
+            <td hlmTd class="hidden md:table-cell">
+              <app-priority-badge [priority]="ticket.priority" />
+            </td>
+            <td hlmTd class="hidden md:table-cell">
+              <app-status-badge [status]="ticket.status" />
+            </td>
+            <td hlmTd class="hidden lg:table-cell">{{ ticket.assignee ?? 'Unassigned' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-3 flex items-center justify-between gap-3">
+    <p class="text-muted-foreground text-sm tabular-nums">{{ range() }}</p>
+    <div class="flex gap-2">
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        [disabled]="queue.value().page === 0"
+        (click)="filter({ page: queue.value().page - 1 })"
+      >
+        Previous
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        [disabled]="(queue.value().page + 1) * queue.value().size >= queue.value().total"
+        (click)="filter({ page: queue.value().page + 1 })"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+}

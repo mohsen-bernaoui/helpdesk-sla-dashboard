@@ -1,0 +1,111 @@
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 tabindex="-1" class="text-2xl font-semibold focus:outline-none">Dashboard</h1>
+  <a hlmBtn routerLink="/tickets/new">New ticket</a>
+</div>
+
+@if (summary.error()) {
+  <app-load-error
+    title="The dashboard did not load"
+    [error]="summary.error()"
+    (retry)="summary.reload()"
+  />
+} @else if (summary.hasValue()) {
+  <ul class="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border lg:grid-cols-4">
+    @for (tile of tiles(); track tile.label) {
+      <li class="bg-card">
+        <a
+          class="hover:bg-muted/60 focus-visible:ring-ring block h-full p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          routerLink="/tickets"
+          [queryParams]="tile.query"
+        >
+          <span class="text-muted-foreground block text-sm">{{ tile.label }}</span>
+          <span class="block text-3xl font-semibold tabular-nums" [class]="tile.tone">{{
+            tile.value
+          }}</span>
+          <span class="text-muted-foreground block text-xs">{{ tile.hint }}</span>
+        </a>
+      </li>
+    }
+    <li class="bg-card p-4">
+      <span class="text-muted-foreground block text-sm">SLA met, last 7 days</span>
+      <span class="block text-3xl font-semibold tabular-nums">
+        {{ summary.value().metPercent === null ? '—' : summary.value().metPercent + '%' }}
+      </span>
+      <span class="text-muted-foreground block text-xs"
+        >of {{ summary.value().resolvedLastWeek }} resolved</span
+      >
+    </li>
+  </ul>
+} @else {
+  <div hlmSkeleton class="h-28 w-full" aria-label="Loading dashboard"></div>
+}
+
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+  <section class="bg-card rounded-lg border p-4 lg:col-span-3" aria-labelledby="alerts-heading">
+    <h2 id="alerts-heading" class="mb-3 font-semibold">Recent SLA alerts</h2>
+    @if (alerts.error()) {
+      <app-load-error
+        title="Alerts did not load"
+        [error]="alerts.error()"
+        (retry)="alerts.reload()"
+      />
+    } @else if (alerts.hasValue() && alerts.value().length === 0) {
+      <div hlmEmpty>
+        <div hlmEmptyHeader>
+          <div hlmEmptyTitle>No alerts yet</div>
+          <p hlmEmptyDescription>Alerts appear here when a ticket gets close to a deadline.</p>
+        </div>
+      </div>
+    } @else if (alerts.hasValue()) {
+      <ul class="divide-y">
+        @for (alert of alerts.value(); track alert.ticketId + alert.clock + alert.level) {
+          <li class="fade-in flex items-start gap-3 py-2">
+            <span
+              class="w-20 shrink-0 text-xs font-medium"
+              [class]="alert.level === 'BREACHED' ? 'text-destructive' : 'text-warning'"
+              >{{ alert.level === 'BREACHED' ? 'Breached' : 'At risk' }}</span
+            >
+            <span class="min-w-0 flex-1">
+              <a
+                class="block truncate text-sm font-medium underline-offset-4 hover:underline"
+                [routerLink]="['/tickets', alert.ticketId]"
+              >
+                #{{ alert.ticketId }} {{ alert.subject }}
+              </a>
+              <span class="text-muted-foreground text-xs">
+                {{ alert.clock === 'FIRST_RESPONSE' ? 'First response' : 'Resolution' }}
+              </span>
+            </span>
+            <time class="text-muted-foreground shrink-0 text-xs" [attr.datetime]="alert.raisedAt">
+              {{ alert.raisedAt | date: 'd MMM, HH:mm' }}
+            </time>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div hlmSkeleton class="h-48 w-full" aria-label="Loading alerts"></div>
+    }
+  </section>
+
+  <section class="bg-card rounded-lg border p-4 lg:col-span-2" aria-labelledby="priority-heading">
+    <h2 id="priority-heading" class="mb-3 font-semibold">Open tickets by priority</h2>
+    <ul class="grid gap-3">
+      @for (row of bars(); track row.priority) {
+        <li>
+          <a class="group block" routerLink="/tickets" [queryParams]="{ priority: row.priority }">
+            <span class="flex justify-between text-sm">
+              <span class="group-hover:underline">{{ priority[row.priority] }}</span>
+              <span class="tabular-nums">{{ row.tickets }}</span>
+            </span>
+            <span class="bg-muted mt-1 block h-2 rounded-full" aria-hidden="true">
+              <span
+                class="bg-foreground/70 block h-full rounded-full"
+                [style.width.%]="row.share"
+              ></span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+</div>

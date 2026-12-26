@@ -1,0 +1,144 @@
+<a routerLink="/tickets" class="text-muted-foreground text-sm underline-offset-4 hover:underline"
+  >Back to queue</a
+>
+
+@if (detail.hasValue()) {
+  @let d = detail.value();
+  @let t = d.ticket;
+  <div class="mt-2 mb-4">
+    <h1 tabindex="-1" class="text-2xl font-semibold break-words focus:outline-none">
+      #{{ t.id }} {{ t.subject }}
+    </h1>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <app-status-badge [status]="t.status" />
+      <app-priority-badge [priority]="t.priority" />
+      <app-sla-badge [state]="t.slaState" />
+      <span class="text-muted-foreground text-sm"
+        >Opened {{ t.createdAt | date: 'd MMM y, HH:mm' }}</span
+      >
+    </div>
+  </div>
+
+  @if (actionError()) {
+    <div hlmAlert variant="destructive" class="mb-4">
+      <p hlmAlertTitle>That change was not saved</p>
+      <p hlmAlertDescription>{{ actionError() }}</p>
+      <div class="col-start-2 mt-2">
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="reload()">
+          Reload ticket
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
+      @if (d.allowedStatuses.length) {
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Ticket actions">
+          @for (next of d.allowedStatuses; track next) {
+            <button
+              hlmBtn
+              type="button"
+              [variant]="next === 'RESOLVED' || next === 'IN_PROGRESS' ? 'default' : 'outline'"
+              [disabled]="busy()"
+              (click)="setStatus(next, t.version)"
+            >
+              {{ actionLabel(t.status, next) }}
+            </button>
+          }
+        </div>
+      }
+      <p class="bg-card rounded-lg border p-4 text-sm break-words whitespace-pre-wrap">
+        {{ d.description }}
+      </p>
+      <app-conversation [detail]="d" (saved)="detail.set($event)" />
+    </div>
+
+    <aside class="grid min-w-0 grid-cols-1 content-start gap-4" aria-label="Ticket details">
+      <section class="bg-card rounded-lg border p-4" aria-labelledby="deadline-heading">
+        <h2 id="deadline-heading" class="mb-2 text-sm font-semibold">Next deadline</h2>
+        <app-time-left [ticket]="t" />
+        <dl class="mt-3 grid gap-1 text-xs">
+          <div class="flex justify-between gap-2">
+            <dt class="text-muted-foreground">First response due</dt>
+            <dd class="tabular-nums">{{ t.firstResponseDueAt | date: 'd MMM, HH:mm' }}</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-muted-foreground">First responded</dt>
+            <dd class="tabular-nums">
+              {{ t.firstRespondedAt ? (t.firstRespondedAt | date: 'd MMM, HH:mm') : 'Not yet' }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-muted-foreground">Resolution due</dt>
+            <dd class="tabular-nums">
+              {{ t.pausedAt ? 'Paused' : (t.resolutionDueAt | date: 'd MMM, HH:mm') }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="bg-card rounded-lg border p-4 text-sm" aria-labelledby="customer-heading">
+        <h2 id="customer-heading" class="mb-2 font-semibold">Customer</h2>
+        <p class="break-words">{{ t.customerName }}</p>
+        <p class="text-muted-foreground break-all">{{ d.customerEmail }}</p>
+        <p class="text-muted-foreground mt-2">{{ t.category }} · {{ t.team }} team</p>
+        @if (
+          auth.isSupervisor() &&
+          agents.hasValue() &&
+          t.status !== 'RESOLVED' &&
+          t.status !== 'CLOSED'
+        ) {
+          <label class="mt-3 grid gap-1 font-medium">
+            Assignee
+            <hlm-native-select
+              selectId="assignee"
+              [value]="t.assigneeId ? '' + t.assigneeId : ''"
+              [disabled]="busy()"
+              (valueChange)="assign($event, t.version)"
+            >
+              <option hlmNativeSelectOption value="">Unassigned</option>
+              @for (agent of agents.value(); track agent.id) {
+                @if (agent.teamId === t.teamId) {
+                  <option hlmNativeSelectOption [value]="'' + agent.id">
+                    {{ agent.displayName }}{{ agent.available ? '' : ' (away)' }}
+                  </option>
+                }
+              }
+            </hlm-native-select>
+          </label>
+        } @else {
+          <p class="mt-2">Assigned to {{ t.assignee ?? 'nobody' }}</p>
+        }
+      </section>
+
+      <section class="bg-card rounded-lg border p-4" aria-labelledby="history-heading">
+        <h2 id="history-heading" class="mb-2 text-sm font-semibold">History</h2>
+        <ol class="grid gap-2 text-xs">
+          @for (event of d.history; track event.id) {
+            <li>
+              <span class="block">{{ event.detail }}</span>
+              <span class="text-muted-foreground"
+                >{{ event.actor }} · {{ event.createdAt | date: 'd MMM, HH:mm' }}</span
+              >
+            </li>
+          }
+        </ol>
+      </section>
+    </aside>
+  </div>
+} @else if (missing()) {
+  <h1 tabindex="-1" class="mt-2 text-2xl font-semibold focus:outline-none">Ticket not found</h1>
+  <p class="text-muted-foreground mt-1">It may have been removed, or the link is wrong.</p>
+} @else if (detail.error()) {
+  <h1 tabindex="-1" class="sr-only">Ticket</h1>
+  <app-load-error
+    class="mt-4 block"
+    title="The ticket did not load"
+    [error]="detail.error()"
+    (retry)="detail.reload()"
+  />
+} @else {
+  <h1 tabindex="-1" class="sr-only">Loading ticket</h1>
+  <div hlmSkeleton class="mt-4 h-64 w-full"></div>
+}

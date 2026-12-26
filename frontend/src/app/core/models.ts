@@ -1,0 +1,111 @@
+export type Priority = 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type Status = 'OPEN' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED';
+export type SlaState = 'ON_TRACK' | 'AT_RISK' | 'BREACHED';
+export type StatusFilter = Status | 'ACTIVE' | 'ALL';
+
+export const PRIORITIES: Priority[] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
+
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  URGENT: 'Urgent',
+  HIGH: 'High',
+  MEDIUM: 'Medium',
+  LOW: 'Low',
+};
+
+export const STATUS_LABEL: Record<Status, string> = {
+  OPEN: 'Open',
+  IN_PROGRESS: 'In progress',
+  WAITING_ON_CUSTOMER: 'Waiting on customer',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+};
+
+export interface Me {
+  id: number;
+  username: string;
+  displayName: string;
+  role: 'AGENT' | 'SUPERVISOR';
+  teamId: number | null;
+  teamName: string | null;
+  available: boolean;
+}
+
+export interface Session {
+  token: string;
+  expiresAt: string;
+  user: Me;
+}
+
+export interface TicketSummary {
+  id: number;
+  version: number;
+  subject: string;
+  customerName: string;
+  priority: Priority;
+  status: Status;
+  slaState: SlaState;
+  category: string;
+  teamId: number;
+  team: string;
+  assigneeId: number | null;
+  assignee: string | null;
+  createdAt: string;
+  firstResponseDueAt: string;
+  firstRespondedAt: string | null;
+  resolutionDueAt: string;
+  pausedAt: string | null;
+  resolvedAt: string | null;
+}
+
+export interface TicketDetail {
+  ticket: TicketSummary;
+  description: string;
+  customerEmail: string;
+  allowedStatuses: Status[];
+  comments: { id: number; author: string; body: string; internal: boolean; createdAt: string }[];
+  history: { id: number; actor: string; detail: string; createdAt: string }[];
+}
+
+export interface Queue {
+  items: TicketSummary[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface Alert {
+  ticketId: number;
+  subject: string;
+  clock: 'FIRST_RESPONSE' | 'RESOLUTION';
+  level: 'AT_RISK' | 'BREACHED';
+  raisedAt: string;
+}
+
+export interface Dashboard {
+  open: number;
+  atRisk: number;
+  breached: number;
+  unassigned: number;
+  resolvedLastWeek: number;
+  metPercent: number | null;
+  byPriority: { priority: Priority; tickets: number }[];
+}
+
+export interface SlaPolicy {
+  priority: Priority;
+  firstResponseMinutes: number;
+  resolutionMinutes: number;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  team: string;
+}
+
+export interface Agent {
+  id: number;
+  displayName: string;
+  teamId: number;
+  available: boolean;
+}

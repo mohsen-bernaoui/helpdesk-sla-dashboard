@@ -1,0 +1,66 @@
+@if (auth.user(); as user) {
+  <a
+    href="#main"
+    class="bg-background focus:ring-ring sr-only z-50 rounded-md px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2"
+    (click)="$event.preventDefault(); skipToContent()"
+    >Skip to content</a
+  >
+  <header class="border-b">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <span class="font-semibold">Helpdesk</span>
+      <nav aria-label="Main" class="order-last flex w-full gap-1 md:order-none md:w-auto">
+        @for (link of links; track link.path) {
+          <a
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            class="text-muted-foreground"
+            [routerLink]="link.path"
+            routerLinkActive="bg-muted !text-foreground"
+            [routerLinkActiveOptions]="{ exact: link.exact }"
+            ariaCurrentWhenActive="page"
+            >{{ link.label }}</a
+          >
+        }
+      </nav>
+      <div class="ml-auto flex flex-wrap items-center gap-3">
+        <span role="status" class="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <span
+            class="size-2 rounded-full"
+            [class]="live.status() === 'live' ? 'bg-success' : 'bg-warning'"
+            aria-hidden="true"
+          ></span>
+          {{
+            live.status() === 'live'
+              ? 'Live'
+              : live.status() === 'connecting'
+                ? 'Connecting'
+                : 'Reconnecting'
+          }}
+        </span>
+        @if (user.role === 'AGENT') {
+          <label class="flex items-center gap-2 text-sm">
+            <hlm-switch
+              [checked]="user.available"
+              (checkedChange)="setAvailable($event)"
+              aria-label="Available for new tickets"
+            />
+            <span aria-hidden="true">Available</span>
+          </label>
+        }
+        <button hlmBtn variant="ghost" size="sm" type="button" (click)="theme.toggle()">
+          {{ theme.dark() ? 'Light theme' : 'Dark theme' }}
+        </button>
+        <span class="text-muted-foreground hidden text-sm lg:inline">{{ user.displayName }}</span>
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="auth.signOut()">
+          Sign out
+        </button>
+      </div>
+    </div>
+  </header>
+}
+<div class="sr-only" role="alert">{{ announcement() }}</div>
+<main #main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 py-6 focus:outline-none">
+  <router-outlet />
+</main>
+<hlm-toaster [theme]="theme.dark() ? 'dark' : 'light'" position="bottom-right" [duration]="6000" />
