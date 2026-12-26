@@ -25,6 +25,11 @@ import { errorMessage } from '../core/errors';
           <p hlmCardDescription>Track support tickets against their SLA deadlines.</p>
         </div>
         <div hlmCardContent>
+          @if (reason() === 'expired') {
+            <p role="status" class="bg-muted mb-4 rounded-md p-3 text-sm">
+              Your session ended. Sign in again.
+            </p>
+          }
           <form [formGroup]="form" (ngSubmit)="submit()" hlmFieldGroup novalidate>
             <div hlmField>
               <label hlmFieldLabel for="username">Username</label>
@@ -60,6 +65,7 @@ import { errorMessage } from '../core/errors';
 })
 export class Login {
   readonly returnUrl = input<string>();
+  readonly reason = input<string>();
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 

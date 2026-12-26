@@ -41,8 +41,9 @@
         @if (user.role === 'AGENT') {
           <label class="flex items-center gap-2 text-sm">
             <hlm-switch
+              #availability
               [checked]="user.available"
-              (checkedChange)="setAvailable($event)"
+              (checkedChange)="setAvailable(availability, $event)"
               aria-label="Available for new tickets"
             />
             <span aria-hidden="true">Available</span>

@@ -63,8 +63,9 @@ import { TicketDetail } from '../core/models';
               rows="4"
               formControlName="body"
               maxlength="5000"
+              [readonly]="busy()"
             ></textarea>
-            <hlm-field-error validator="required">Write a message before sending.</hlm-field-error>
+            <hlm-field-error>Write a message before sending.</hlm-field-error>
           </div>
           @if (error()) {
             <p role="alert" class="text-destructive text-sm">{{ error() }}</p>
@@ -74,7 +75,12 @@ import { TicketDetail } from '../core/models';
               <input type="checkbox" class="accent-foreground size-4" formControlName="internal" />
               Internal note (the customer does not see it)
             </label>
-            <button hlmBtn type="submit" [disabled]="busy()">
+            <button
+              hlmBtn
+              type="submit"
+              class="aria-disabled:opacity-50"
+              [attr.aria-disabled]="busy()"
+            >
               {{ form.controls.internal.value ? 'Add note' : 'Send reply' }}
             </button>
           </div>
@@ -114,7 +120,7 @@ export class Conversation {
 
   protected send(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     const note = this.form.controls.internal.value;

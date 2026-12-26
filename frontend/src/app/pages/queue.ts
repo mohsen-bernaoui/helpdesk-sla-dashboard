@@ -7,6 +7,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { PRIORITIES, PRIORITY_LABEL, Queue, STATUS_LABEL, Status } from '../core/models';
+import { lastValue } from '../core/last-value';
 import { reloadOnChange } from '../core/reload-on-change';
 import { PriorityBadge, SlaBadge, StatusBadge } from '../ui/badges';
 import { LoadError } from '../ui/load-error';
@@ -57,13 +58,14 @@ export class QueuePage {
     return { url: '/api/tickets', params };
   });
 
-  private readonly loaded = computed(() =>
-    this.queue.hasValue() ? this.queue.value() : undefined,
+  /** Rows stay on screen while another page loads; changing a filter starts afresh. */
+  protected readonly shown = lastValue<Queue>(this.queue, () =>
+    [this.status(), this.priority(), this.sla(), this.mine()].join(),
   );
 
   /** Rows that were not on this page a moment ago, so they can fade in once. */
   protected readonly fresh = linkedSignal<Queue | undefined, Set<number>>({
-    source: this.loaded,
+    source: this.shown,
     computation: (next, previous) => {
       const before = previous?.source;
       if (!next || !before || before.page !== next.page) return new Set();
@@ -77,7 +79,7 @@ export class QueuePage {
   );
 
   protected readonly range = computed(() => {
-    const q = this.loaded();
+    const q = this.shown();
     if (!q || q.total === 0) return '';
     const first = q.page * q.size + 1;
     return `${first}–${first + q.items.length - 1} of ${q.total}`;
@@ -92,6 +94,10 @@ export class QueuePage {
       queryParams: { page: null, ...change },
       queryParamsHandling: 'merge',
     });
+  }
+
+  protected turn(page: number, allowed: boolean): void {
+    if (allowed) this.filter({ page: page || null });
   }
 
   protected clear(): void {

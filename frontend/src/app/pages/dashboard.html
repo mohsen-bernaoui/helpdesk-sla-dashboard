@@ -5,11 +5,13 @@
 
 @if (summary.error()) {
   <app-load-error
+    class="mb-4 block"
     title="The dashboard did not load"
     [error]="summary.error()"
     (retry)="summary.reload()"
   />
-} @else if (summary.hasValue()) {
+}
+@if (shown(); as s) {
   <ul class="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border lg:grid-cols-4">
     @for (tile of tiles(); track tile.label) {
       <li class="bg-card">
@@ -29,15 +31,16 @@
     <li class="bg-card p-4">
       <span class="text-muted-foreground block text-sm">SLA met, last 7 days</span>
       <span class="block text-3xl font-semibold tabular-nums">
-        {{ summary.value().metPercent === null ? '—' : summary.value().metPercent + '%' }}
+        {{ s.metPercent === null ? '—' : s.metPercent + '%' }}
       </span>
-      <span class="text-muted-foreground block text-xs"
-        >of {{ summary.value().resolvedLastWeek }} resolved</span
-      >
+      <span class="text-muted-foreground block text-xs">of {{ s.resolvedLastWeek }} resolved</span>
     </li>
   </ul>
-} @else {
-  <div hlmSkeleton class="h-28 w-full" aria-label="Loading dashboard"></div>
+} @else if (!summary.error()) {
+  <div role="status">
+    <span class="sr-only">Loading dashboard</span>
+    <div hlmSkeleton class="h-28 w-full"></div>
+  </div>
 }
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -49,16 +52,17 @@
         [error]="alerts.error()"
         (retry)="alerts.reload()"
       />
-    } @else if (alerts.hasValue() && alerts.value().length === 0) {
+    }
+    @if (shownAlerts()?.length === 0) {
       <div hlmEmpty>
         <div hlmEmptyHeader>
           <div hlmEmptyTitle>No alerts yet</div>
           <p hlmEmptyDescription>Alerts appear here when a ticket gets close to a deadline.</p>
         </div>
       </div>
-    } @else if (alerts.hasValue()) {
+    } @else if (shownAlerts(); as recent) {
       <ul class="divide-y">
-        @for (alert of alerts.value(); track alert.ticketId + alert.clock + alert.level) {
+        @for (alert of recent; track alert.ticketId + alert.clock + alert.level) {
           <li class="fade-in flex items-start gap-3 py-2">
             <span
               class="w-20 shrink-0 text-xs font-medium"
@@ -67,7 +71,7 @@
             >
             <span class="min-w-0 flex-1">
               <a
-                class="block truncate text-sm font-medium underline-offset-4 hover:underline"
+                class="block text-sm break-words font-medium underline-offset-4 hover:underline"
                 [routerLink]="['/tickets', alert.ticketId]"
               >
                 #{{ alert.ticketId }} {{ alert.subject }}
@@ -82,8 +86,11 @@
           </li>
         }
       </ul>
-    } @else {
-      <div hlmSkeleton class="h-48 w-full" aria-label="Loading alerts"></div>
+    } @else if (!alerts.error()) {
+      <div role="status">
+        <span class="sr-only">Loading alerts</span>
+        <div hlmSkeleton class="h-48 w-full"></div>
+      </div>
     }
   </section>
 

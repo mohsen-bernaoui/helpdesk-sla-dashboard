@@ -28,7 +28,10 @@ import { LoadError } from '../ui/load-error';
         (retry)="policies.reload()"
       />
     } @else if (!policies.hasValue()) {
-      <div hlmSkeleton class="h-64 w-full max-w-2xl" aria-label="Loading targets"></div>
+      <div role="status">
+        <span class="sr-only">Loading targets</span>
+        <div hlmSkeleton class="h-64 w-full max-w-2xl"></div>
+      </div>
     } @else {
       <ul class="bg-card max-w-2xl divide-y rounded-lg border">
         @for (policy of policies.value(); track policy.priority) {
@@ -50,6 +53,7 @@ import { LoadError } from '../ui/load-error';
                   class="w-28"
                   [value]="policy.firstResponseMinutes"
                   [readOnly]="!auth.isSupervisor()"
+                  (input)="redraw()"
                 />
                 <span class="text-muted-foreground font-normal">{{ spell(+first.value) }}</span>
               </label>
@@ -65,6 +69,7 @@ import { LoadError } from '../ui/load-error';
                   class="w-28"
                   [value]="policy.resolutionMinutes"
                   [readOnly]="!auth.isSupervisor()"
+                  (input)="redraw()"
                 />
                 <span class="text-muted-foreground font-normal">{{
                   spell(+resolution.value)
@@ -101,6 +106,9 @@ export class Policies {
   protected readonly failed = signal<{ priority: string; message: string } | null>(null);
   protected readonly spell = (minutes: number) =>
     minutes > 0 ? minutesLabel(Math.floor(minutes)) : '';
+
+  /** Handling the event is enough for the hint under each box to be worked out again. */
+  protected redraw(): void {}
 
   protected save(policy: SlaPolicy, first: string, resolution: string): void {
     this.busy.set(true);

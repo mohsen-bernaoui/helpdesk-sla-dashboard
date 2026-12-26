@@ -63,7 +63,7 @@ export class NewTicket {
     if (this.form.invalid) {
       document
         .querySelector<HTMLElement>(
-          'form .ng-invalid input, form input.ng-invalid, form textarea.ng-invalid',
+          'form input.ng-invalid, form textarea.ng-invalid, form hlm-native-select.ng-invalid select',
         )
         ?.focus();
       return;

@@ -1,15 +1,28 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmNativeSelect, HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { Auth } from '../core/auth';
 import { errorMessage } from '../core/errors';
-import { Agent, Status, TicketDetail } from '../core/models';
+import { lastValue } from '../core/last-value';
+import { Agent, Status, TicketDetail, TicketSummary } from '../core/models';
 import { reloadOnChange } from '../core/reload-on-change';
 import { PriorityBadge, SlaBadge, StatusBadge } from '../ui/badges';
 import { LoadError } from '../ui/load-error';
@@ -47,6 +60,14 @@ export class TicketPage {
     this.auth.isSupervisor() ? '/api/users/agents' : undefined,
   );
 
+  protected readonly shown = lastValue<TicketDetail>(this.detail, () => this.id());
+  protected readonly heading = computed(() => {
+    const d = this.shown();
+    if (d) return `#${d.ticket.id} ${d.ticket.subject}`;
+    return this.missing() ? 'Ticket not found' : 'Ticket';
+  });
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  private readonly injector = inject(Injector);
   protected readonly busy = signal(false);
   /** Cleared when moving to another ticket. */
   protected readonly actionError = linkedSignal({ source: this.id, computation: () => '' });
@@ -79,18 +100,33 @@ export class TicketPage {
   }
 
   protected setStatus(status: Status, version: number): void {
+    if (this.busy()) return;
+    const body = { status, version };
     this.save(
-      this.http.put<TicketDetail>(`/api/tickets/${this.id()}/status`, { status, version }),
+      this.http.put<TicketDetail>(`/api/tickets/${this.id()}/status`, body),
       'Status updated',
     );
   }
 
-  protected assign(value: string | null | undefined, version: number): void {
-    const assigneeId = value ? Number(value) : null;
+  protected assign(
+    select: HlmNativeSelect,
+    value: string | null | undefined,
+    ticket: TicketSummary,
+  ): void {
+    const body = { assigneeId: value ? Number(value) : null, version: ticket.version };
     this.save(
-      this.http.put<TicketDetail>(`/api/tickets/${this.id()}/assignee`, { assigneeId, version }),
+      this.http.put<TicketDetail>(`/api/tickets/${this.id()}/assignee`, body),
       'Assignee updated',
+      // If the server refuses, the list must show who is really assigned.
+      () => select.value.set(ticket.assigneeId ? '' + ticket.assigneeId : ''),
     );
+  }
+
+  protected applySaved(saved: TicketDetail): void {
+    if (saved.ticket.id !== Number(this.id())) return;
+    this.detail.set(saved);
+    // set() cancels a reload that may have been bringing somebody else's newer change.
+    this.detail.reload();
   }
 
   protected reload(): void {
@@ -98,18 +134,29 @@ export class TicketPage {
     this.detail.reload();
   }
 
-  private save(request: ReturnType<HttpClient['put']>, done: string): void {
+  private save(request: Observable<TicketDetail>, done: string, undo?: () => void): void {
+    const id = this.id();
     this.busy.set(true);
     this.actionError.set('');
     request.subscribe({
       next: (saved) => {
-        this.detail.set(saved as TicketDetail);
         this.busy.set(false);
+        this.applySaved(saved);
         toast.success(done);
+        // The pressed button may be gone now; don't leave the keyboard nowhere.
+        afterNextRender(
+          () => {
+            if (document.activeElement === document.body) this.title()?.nativeElement.focus();
+          },
+          { injector: this.injector },
+        );
       },
       error: (e) => {
-        this.actionError.set(errorMessage(e));
         this.busy.set(false);
+        // The reader may have moved to another ticket while this was in flight.
+        if (id !== this.id()) return;
+        undo?.();
+        this.actionError.set(errorMessage(e));
       },
     });
   }

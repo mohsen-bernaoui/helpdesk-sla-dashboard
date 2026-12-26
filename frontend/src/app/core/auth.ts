@@ -35,12 +35,12 @@ export class Auth {
     );
   }
 
-  signOut(returnUrl?: string): void {
+  signOut(returnUrl?: string, reason?: 'expired'): void {
     clearTimeout(this.expiry);
     sessionStorage.removeItem(STORAGE_KEY);
     this.session.set(null);
     this.live.disconnect();
-    void this.router.navigate(['/login'], { queryParams: returnUrl ? { returnUrl } : {} });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl, reason } });
   }
 
   setAvailable(available: boolean) {
@@ -59,7 +59,7 @@ export class Auth {
     clearTimeout(this.expiry);
     // End the session, and its live connection, when the token does.
     this.expiry = setTimeout(
-      () => this.signOut(this.router.url),
+      () => this.signOut(this.router.url, 'expired'),
       Date.parse(session.expiresAt) - Date.now(),
     );
     this.live.connect(session.token);
@@ -84,7 +84,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${auth.token()}` } })).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) auth.signOut(router.url);
+      if (error.status === 401) auth.signOut(router.url, 'expired');
       return throwError(() => error);
     }),
   );

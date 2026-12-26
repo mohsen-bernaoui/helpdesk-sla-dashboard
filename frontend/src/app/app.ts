@@ -12,7 +12,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
-import { HlmSwitchImports } from '@spartan-ng/helm/switch';
+import { HlmSwitch, HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { filter, skip } from 'rxjs';
 import { Auth } from './core/auth';
 import { errorMessage } from './core/errors';
@@ -79,13 +79,17 @@ export class App {
     this.main()?.nativeElement.focus();
   }
 
-  protected setAvailable(available: boolean): void {
+  protected setAvailable(toggle: HlmSwitch, available: boolean): void {
     this.auth.setAvailable(available).subscribe({
       next: () =>
         toast.success(
           available ? 'New tickets can be assigned to you' : 'You will not get new tickets',
         ),
-      error: (e) => toast.error(errorMessage(e)),
+      error: (e) => {
+        // Show what the server still has.
+        toggle.checked.set(!available);
+        toast.error(errorMessage(e));
+      },
     });
   }
 

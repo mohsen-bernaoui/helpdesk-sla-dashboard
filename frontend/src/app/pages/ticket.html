@@ -2,13 +2,23 @@
   >Back to queue</a
 >
 
-@if (detail.hasValue()) {
-  @let d = detail.value();
+<!-- One heading that stays put, so focus given to it survives loading. -->
+<h1 #title tabindex="-1" class="mt-2 text-2xl font-semibold break-words focus:outline-none">
+  {{ heading() }}
+</h1>
+
+@if (detail.error() && !missing()) {
+  <app-load-error
+    class="my-4 block"
+    title="The ticket did not load"
+    [error]="detail.error()"
+    (retry)="detail.reload()"
+  />
+}
+
+@if (shown(); as d) {
   @let t = d.ticket;
-  <div class="mt-2 mb-4">
-    <h1 tabindex="-1" class="text-2xl font-semibold break-words focus:outline-none">
-      #{{ t.id }} {{ t.subject }}
-    </h1>
+  <div class="mb-4">
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <app-status-badge [status]="t.status" />
       <app-priority-badge [priority]="t.priority" />
@@ -40,7 +50,8 @@
               hlmBtn
               type="button"
               [variant]="next === 'RESOLVED' || next === 'IN_PROGRESS' ? 'default' : 'outline'"
-              [disabled]="busy()"
+              class="aria-disabled:opacity-50"
+              [attr.aria-disabled]="busy()"
               (click)="setStatus(next, t.version)"
             >
               {{ actionLabel(t.status, next) }}
@@ -51,7 +62,7 @@
       <p class="bg-card rounded-lg border p-4 text-sm break-words whitespace-pre-wrap">
         {{ d.description }}
       </p>
-      <app-conversation [detail]="d" (saved)="detail.set($event)" />
+      <app-conversation [detail]="d" (saved)="applySaved($event)" />
     </div>
 
     <aside class="grid min-w-0 grid-cols-1 content-start gap-4" aria-label="Ticket details">
@@ -92,10 +103,11 @@
           <label class="mt-3 grid gap-1 font-medium">
             Assignee
             <hlm-native-select
+              #assignee
               selectId="assignee"
               [value]="t.assigneeId ? '' + t.assigneeId : ''"
               [disabled]="busy()"
-              (valueChange)="assign($event, t.version)"
+              (valueChange)="assign(assignee, $event, t)"
             >
               <option hlmNativeSelectOption value="">Unassigned</option>
               @for (agent of agents.value(); track agent.id) {
@@ -128,17 +140,10 @@
     </aside>
   </div>
 } @else if (missing()) {
-  <h1 tabindex="-1" class="mt-2 text-2xl font-semibold focus:outline-none">Ticket not found</h1>
   <p class="text-muted-foreground mt-1">It may have been removed, or the link is wrong.</p>
-} @else if (detail.error()) {
-  <h1 tabindex="-1" class="sr-only">Ticket</h1>
-  <app-load-error
-    class="mt-4 block"
-    title="The ticket did not load"
-    [error]="detail.error()"
-    (retry)="detail.reload()"
-  />
-} @else {
-  <h1 tabindex="-1" class="sr-only">Loading ticket</h1>
-  <div hlmSkeleton class="mt-4 h-64 w-full"></div>
+} @else if (!detail.error()) {
+  <div role="status">
+    <span class="sr-only">Loading ticket</span>
+    <div hlmSkeleton class="mt-4 h-64 w-full"></div>
+  </div>
 }

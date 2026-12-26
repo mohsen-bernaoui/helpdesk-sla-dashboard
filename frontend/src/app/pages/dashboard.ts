@@ -6,6 +6,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { Alert, Dashboard as Summary, PRIORITY_LABEL } from '../core/models';
+import { lastValue } from '../core/last-value';
 import { reloadOnChange } from '../core/reload-on-change';
 import { LoadError } from '../ui/load-error';
 
@@ -18,9 +19,11 @@ export class Dashboard {
   protected readonly summary = httpResource<Summary>(() => '/api/dashboard');
   protected readonly alerts = httpResource<Alert[]>(() => '/api/alerts?limit=8');
   protected readonly priority = PRIORITY_LABEL;
+  protected readonly shown = lastValue<Summary>(this.summary, () => 'dashboard');
+  protected readonly shownAlerts = lastValue<Alert[]>(this.alerts, () => 'alerts');
 
   protected readonly tiles = computed(() => {
-    const s = this.summary.hasValue() ? this.summary.value() : undefined;
+    const s = this.shown();
     return s
       ? [
           {
@@ -49,15 +52,13 @@ export class Dashboard {
   });
 
   protected readonly bars = computed(() => {
-    const rows = this.summary.hasValue() ? this.summary.value().byPriority : [];
+    const rows = this.shown()?.byPriority ?? [];
     const largest = Math.max(1, ...rows.map((r) => r.tickets));
     return rows.map((r) => ({ ...r, share: (r.tickets / largest) * 100 }));
   });
 
   constructor() {
-    reloadOnChange(() => {
-      this.summary.reload();
-      this.alerts.reload();
-    });
+    reloadOnChange(() => this.summary.reload());
+    reloadOnChange(() => this.alerts.reload());
   }
 }
