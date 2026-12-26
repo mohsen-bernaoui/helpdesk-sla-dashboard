@@ -15,6 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Version;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Comparator;
 import org.hibernate.annotations.OptimisticLock;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -55,6 +57,9 @@ public class Ticket {
     // so a background scan never makes an agent's edit look stale.
     @OptimisticLock(excluded = true)
     private Instant nextAlertAt;
+    /** The earliest deadline still running; what the queue is ordered by. */
+    @OptimisticLock(excluded = true)
+    private Instant nextDueAt;
     @OptimisticLock(excluded = true)
     @Enumerated(EnumType.STRING)
     private SlaState slaState = SlaState.ON_TRACK;
@@ -82,6 +87,7 @@ public class Ticket {
         ticket.resolutionDueAt = now.plus(resolution);
         ticket.resolutionAtRiskAt = now.plus(atRiskAfter(resolution));
         ticket.nextAlertAt = ticket.firstResponseAtRiskAt;
+        ticket.nextDueAt = ticket.firstResponseDueAt;
         return ticket;
     }
 
@@ -153,6 +159,11 @@ public class Ticket {
     public void updateSla(SlaState state, Instant nextAlert) {
         slaState = state;
         nextAlertAt = nextAlert;
+        nextDueAt = Arrays.stream(SlaClock.values())
+                .filter(this::isRunning)
+                .map(this::dueAt)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
     }
 
     public Long getId() { return id; }

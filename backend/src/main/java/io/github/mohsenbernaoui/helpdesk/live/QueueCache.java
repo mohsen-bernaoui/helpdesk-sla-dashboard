@@ -33,7 +33,14 @@ public class QueueCache {
         this.ttl = ttl;
     }
 
+    /** Set while a failed invalidation could still leave an old page in Redis. */
+    private volatile Long distrustUntil;
+
     public <T> T get(String query, Class<T> type, Supplier<T> load) {
+        Long until = distrustUntil;
+        if (until != null && System.nanoTime() - until < 0) {
+            return load.get();
+        }
         String key = null;
         try {
             key = "helpdesk:queue:" + redis.opsForValue().get(GENERATION) + ":" + query;
@@ -58,7 +65,9 @@ public class QueueCache {
     public void invalidate() {
         try {
             redis.opsForValue().increment(GENERATION);
+            distrustUntil = null;
         } catch (DataAccessException e) {
+            distrustUntil = System.nanoTime() + ttl.toNanos();
             log.warn("Queue cache not invalidated, pages expire within {}: {}", ttl, e.getMessage());
         }
     }

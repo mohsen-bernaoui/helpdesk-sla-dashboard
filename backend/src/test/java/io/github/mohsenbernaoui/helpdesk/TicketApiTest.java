@@ -9,10 +9,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class TicketApiTest extends IntegrationTest {
+
+    @Autowired
+    TransactionTemplate transaction;
 
     @Test
     void rejectsMissingWrongAndAlteredCredentials() throws Exception {
@@ -108,6 +114,39 @@ class TicketApiTest extends IntegrationTest {
         assertThat(count("select count(*) from sla_alert where level = 'BREACHED'")).isEqualTo(1);
         assertThat(fetch("/api/dashboard", agent).body().get("breached").asInt()).isEqualTo(1);
         assertThat(fetch("/api/tickets?sla=BREACHED", agent).body().get("total").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void survivesAnAbsurdPageNumber() throws Exception {
+        assertThat(fetch("/api/tickets?page=2147483647&size=100", agent).status()).isEqualTo(200);
+    }
+
+    @Test
+    void routingDoesNotUndoAnAvailabilityChangeMadeAtTheSameTime() {
+        long id = users.findByUsername("ann").orElseThrow().getId();
+        transaction.executeWithoutResult(outer -> {
+            var ann = users.findById(id).orElseThrow();
+            // Somebody else commits "Ann is away" while this transaction still holds the old copy.
+            CompletableFuture.runAsync(() -> jdbc.update("update user_account set available = false where id = ?", id))
+                    .join();
+            ann.assignedAt(clock.instant());
+        });
+
+        assertThat(users.findById(id).orElseThrow().isAvailable()).isFalse();
+    }
+
+    @Test
+    void listsFirstWhicheverTicketHasTheNearestDeadline() throws Exception {
+        long answered = create("Answered").body().at("/ticket/id").asLong();
+        status(answered, "IN_PROGRESS", 0);
+        send(post("/api/tickets/" + answered + "/comments"), agent, Map.of("body", "On it", "internal", false));
+        clock.advance(Duration.ofMinutes(5));
+        long unanswered = create("Unanswered").body().at("/ticket/id").asLong();
+
+        // The older ticket resolves in 4 hours; the newer one needs a first reply in 15 minutes.
+        var queue = fetch("/api/tickets", agent).body();
+        assertThat(queue.at("/items/0/id").asLong()).isEqualTo(unanswered);
+        assertThat(queue.at("/items/1/id").asLong()).isEqualTo(answered);
     }
 
     private Object scan() {

@@ -49,9 +49,10 @@ create table ticket (
     paused_at                  timestamptz,
     resolved_at                timestamptz,
     next_alert_at              timestamptz,
+    next_due_at                timestamptz,
     sla_state                  varchar(10)   not null check (sla_state in ('ON_TRACK', 'AT_RISK', 'BREACHED'))
 );
-create index ticket_status_deadline_idx on ticket (status, resolution_due_at);
+create index ticket_status_deadline_idx on ticket (status, next_due_at);
 create index ticket_next_alert_idx on ticket (next_alert_at) where next_alert_at is not null;
 create index ticket_assignee_idx on ticket (assignee_id, status);
 

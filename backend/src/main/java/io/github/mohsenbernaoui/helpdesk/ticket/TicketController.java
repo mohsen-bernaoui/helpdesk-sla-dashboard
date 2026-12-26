@@ -63,7 +63,7 @@ class TicketController {
             @AuthenticationPrincipal Jwt jwt) {
         Long assignee = mine ? users.findByUsername(jwt.getSubject()).orElseThrow().getId() : null;
         return tickets.queue(new TicketService.QueueQuery(status, priority, sla, assignee,
-                Math.max(page, 0), Math.clamp(size, 1, 100)));
+                Math.clamp(page, 0, Integer.MAX_VALUE / 100), Math.clamp(size, 1, 100)));
     }
 
     @GetMapping("/api/tickets/{id}")

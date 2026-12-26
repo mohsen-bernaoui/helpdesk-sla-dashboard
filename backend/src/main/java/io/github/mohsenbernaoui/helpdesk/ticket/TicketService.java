@@ -94,7 +94,8 @@ public class TicketService {
         boolean finished = query.status().statuses().stream().anyMatch(TicketStatus::isDone);
         Sort sort = finished
                 ? Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
-                : Sort.by("resolutionDueAt", "id");
+                // Paused tickets have no running deadline and sort last.
+                : Sort.by("nextDueAt", "id");
         var page = tickets.findAll(spec, PageRequest.of(query.page(), query.size(), sort));
         return new TicketViews.Queue(page.map(TicketViews.Summary::of).getContent(), query.page(), query.size(),
                 page.getTotalElements());

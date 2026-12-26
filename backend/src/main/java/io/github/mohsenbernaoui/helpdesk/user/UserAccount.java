@@ -10,8 +10,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.time.Instant;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+// Only changed columns are written, so routing cannot undo an availability change made at the same time.
+@DynamicUpdate
 public class UserAccount {
 
     @Id
