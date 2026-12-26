@@ -3,8 +3,10 @@ package io.github.mohsenbernaoui.helpdesk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.mohsenbernaoui.helpdesk.config.SecurityConfig;
 import io.github.mohsenbernaoui.helpdesk.live.TicketChanged;
 import java.lang.reflect.Type;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutionException;
@@ -20,7 +22,15 @@ import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
@@ -33,6 +43,8 @@ class LiveUpdatesTest extends IntegrationTest {
     ApplicationEventPublisher events;
     @Autowired
     TransactionTemplate transaction;
+    @Autowired
+    JwtEncoder encoder;
 
     private final WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
 
@@ -82,6 +94,39 @@ class LiveUpdatesTest extends IntegrationTest {
 
         assertThat(alerts.poll(1, TimeUnit.SECONDS)).isNull();
         assertThat(attacker.isConnected()).isFalse();
+    }
+
+    /** The broker also relays client frames that claim to be MESSAGE, which no STOMP client library sends. */
+    @Test
+    void stopsASignedInClientFromBroadcastingARawFrame() throws Exception {
+        var alerts = subscribe(connect(agent), "/topic/alerts");
+        var frames = new LinkedBlockingQueue<String>();
+        var socket = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
+            @Override
+            protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+                frames.add(message.getPayload());
+            }
+        }, "ws://localhost:" + port + "/ws").get(5, TimeUnit.SECONDS);
+        socket.sendMessage(new TextMessage("CONNECT\naccept-version:1.2\nAuthorization:Bearer " + token("ben") + "\n\n\0"));
+        assertThat(frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+
+        socket.sendMessage(new TextMessage(
+                "MESSAGE\ndestination:/topic/alerts\ncontent-type:application/json\n\n{\"subject\":\"Fake\"}\0"));
+
+        assertThat(alerts.poll(1, TimeUnit.SECONDS)).isNull();
+    }
+
+    @Test
+    void closesTheConnectionWhenTheTokenExpires() throws Exception {
+        var claims = JwtClaimsSet.builder().issuer(SecurityConfig.ISSUER).subject("ann")
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(2)).claim("role", "AGENT").build();
+        var session = connect(encoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue());
+        assertThat(session.isConnected()).isTrue();
+
+        Thread.sleep(3500);
+
+        assertThat(session.isConnected()).isFalse();
     }
 
     private StompSession connect(String token) throws Exception {
