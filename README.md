@@ -1,0 +1,103 @@
+<p align="center"><img src="docs/banner.gif" alt="Helpdesk" width="800"></p>
+
+# Helpdesk: support tickets with live SLA tracking
+
+[![CI](https://github.com/mohsen-bernaoui/helpdesk-sla-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/mohsen-bernaoui/helpdesk-sla-dashboard/actions/workflows/ci.yml)
+
+A ticketing system for a support team. New tickets are routed to an agent, each one carries a first-response and a
+resolution deadline, and every signed-in screen updates live when something changes or a deadline is at risk.
+
+Built with Java 21, Spring Boot 4, Angular 22, PostgreSQL, Redis and WebSockets (STOMP).
+
+![Dashboard with open, at-risk and breached ticket counts, recent SLA alerts and tickets by priority](docs/screenshots/dashboard.png)
+
+## Try it
+
+You need Docker.
+
+```bash
+git clone https://github.com/mohsen-bernaoui/helpdesk-sla-dashboard.git
+cd helpdesk-sla-dashboard
+docker compose up --build
+```
+
+Open <http://localhost:4200> and sign in. API documentation is at <http://localhost:8081/swagger-ui.html>.
+
+| Username | Password   | Role       |
+|----------|------------|------------|
+| `sam`    | `demo1234` | Supervisor |
+| `amy`    | `demo1234` | Agent      |
+
+These accounts and the sample tickets come from the `demo` profile and are meant for local use only.
+To see live updates, open two browser windows, one per user, and create a ticket in one of them.
+
+## What it does
+
+- **Routing:** the category picks the team, then the available agent with the fewest open tickets gets it.
+- **SLA clocks:** first response and resolution, set per priority. A ticket is *at risk* with a quarter of its time
+  left. The resolution clock pauses while waiting on the customer.
+- **Live alerts:** at-risk and breach warnings reach every signed-in browser over a WebSocket, once each.
+- **Queue:** countdowns, filters that live in the address bar, and paging.
+- **Ticket page:** replies and internal notes, status changes, reassignment and a history of who did what.
+- **Roles:** agents work tickets; supervisors also reassign them and change SLA targets.
+- Light and dark themes, keyboard operable, checked with axe against WCAG 2.2 AA.
+
+| Ticket queue | Ticket |
+|---|---|
+| ![Queue with time left per ticket](docs/screenshots/queue.png) | ![Ticket with conversation, deadlines and history](docs/screenshots/ticket.png) |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    B[Angular app] -->|REST + JWT| N[nginx]
+    B <-->|STOMP over WebSocket| N
+    N --> A[Spring Boot API]
+    A --> P[(PostgreSQL<br/>Flyway migrations)]
+    A --> R[(Redis<br/>queue cache)]
+    S[SLA scanner<br/>every 15 s] --> A
+```
+
+## Design decisions
+
+| Problem | Decision |
+|---|---|
+| A browser must not hear about a change that was rolled back | Events are published inside the transaction and sent only after it commits |
+| A screen reloading after an event must not get stale cached data | Every cache key carries a generation number, raised after commit and before the event is sent |
+| Scans and user actions can hit the same ticket at once | Writers take a row lock, and a unique constraint makes each alert happen once |
+| Two agents edit the same ticket | The client sends the version it saw; an old one gets `409 Conflict` |
+| A background SLA check should not make an open edit look stale | SLA bookkeeping columns are excluded from the version number |
+| Tickets arriving together should not pile onto one agent | Routing locks the team row while it chooses |
+| Deadline rules must be testable without waiting | All time comes from an injected `Clock` |
+| Redis goes down | The queue is read from PostgreSQL instead |
+
+## Tests
+
+```bash
+cd backend && ./mvnw verify          # JUnit, Mockito and Testcontainers (needs Docker)
+cd frontend && npm ci && npx ng test --watch=false
+cd e2e && npm ci && npx playwright install chromium && npx playwright test   # with the stack running
+```
+
+The backend tests cover the SLA rules at their exact boundaries, routing, roles, stale updates, concurrent creation,
+overlapping scans, cache invalidation and WebSocket delivery, including refused and forged messages. The browser tests
+cover live updates between two users, a real breach alert, a ticket's lifecycle and accessibility in both themes.
+
+GitHub Actions runs all three on every push and then publishes the images
+`ghcr.io/mohsen-bernaoui/helpdesk-api` and `ghcr.io/mohsen-bernaoui/helpdesk-web`.
+
+## Limits
+
+- Deadlines are counted in calendar time; there are no business hours or holidays.
+- It runs as a single API instance. The message broker is in memory, so scaling out would need a broker relay.
+- There is no user management screen and no email integration.
+- It has not been tested with a screen reader or on a physical phone.
+
+## Layout
+
+```
+backend/    Spring Boot API     frontend/   Angular app
+e2e/        Playwright tests    docs/       Screenshots
+```
+
+Domain terms are defined in [GLOSSARY.md](GLOSSARY.md). Released under the [MIT license](LICENSE).
