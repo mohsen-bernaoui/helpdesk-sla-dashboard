@@ -79,6 +79,17 @@ export class TicketPage {
     );
   }
 
+  protected rateUrl(token: string): string {
+    return `${location.origin}/rate/${token}`;
+  }
+
+  protected copyLink(token: string): void {
+    navigator.clipboard.writeText(this.rateUrl(token)).then(
+      () => toast.success('Link copied'),
+      () => toast.error('Could not copy. Open the page and copy its address.'),
+    );
+  }
+
   protected actionLabel(from: Status, to: Status): string {
     if (to === 'IN_PROGRESS') {
       return from === 'RESOLVED'

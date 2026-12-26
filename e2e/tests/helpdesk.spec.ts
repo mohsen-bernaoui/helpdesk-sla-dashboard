@@ -57,13 +57,14 @@ test('an agent can work a ticket from open to resolved', async ({ browser }) => 
 
 test('a failed background refresh keeps the screen and the half-written reply', async ({ browser }) => {
   const agent = await signIn(browser, 'amy');
-  await createTicket(agent, `Draft ${Date.now()}`, 'Low');
+  const subject = `Draft ${Date.now()}`;
+  await createTicket(agent, subject, 'Low');
   await agent.getByLabel('Reply to customer').fill('Half written');
 
   await agent.route(/\/api\/tickets\/\d+$/, (route) => route.fulfill({ status: 503 }));
   const colleague = await signIn(browser, 'sam');
   await colleague.getByRole('link', { name: 'Queue', exact: true }).click();
-  await colleague.getByRole('link', { name: /Draft \d+/ }).first().click();
+  await colleague.getByRole('link', { name: new RegExp(subject) }).click();
   await colleague.getByRole('button', { name: 'Start work' }).click();
 
   await expect(agent.getByText('The ticket did not load')).toBeVisible();

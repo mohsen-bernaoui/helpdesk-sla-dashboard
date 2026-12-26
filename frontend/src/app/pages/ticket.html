@@ -124,6 +124,41 @@
         }
       </section>
 
+      @if (d.rating; as r) {
+        <section class="bg-card rounded-lg border p-4 text-sm" aria-labelledby="rating-heading">
+          <h2 id="rating-heading" class="mb-2 font-semibold">Customer rating</h2>
+          @if (r.score) {
+            <p>
+              <span class="text-2xl font-semibold tabular-nums">{{ r.score }}</span> out of 5
+            </p>
+            @if (r.comment) {
+              <p class="text-muted-foreground mt-1 break-words">{{ r.comment }}</p>
+            }
+          } @else {
+            <p class="text-muted-foreground">
+              Send the customer this private link to rate the help.
+            </p>
+            <a
+              class="text-primary mt-1 block break-all underline underline-offset-4"
+              [href]="rateUrl(r.token)"
+              target="_blank"
+              rel="noopener"
+              >Open the rating page</a
+            >
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              class="mt-2"
+              (click)="copyLink(r.token)"
+            >
+              Copy link
+            </button>
+          }
+        </section>
+      }
+
       <section class="bg-card rounded-lg border p-4" aria-labelledby="history-heading">
         <h2 id="history-heading" class="mb-2 text-sm font-semibold">History</h2>
         <ol class="grid gap-2 text-xs">

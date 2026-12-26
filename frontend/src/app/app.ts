@@ -10,7 +10,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
 import { HlmSwitch, HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { filter, skip } from 'rxjs';
@@ -19,17 +18,11 @@ import { errorMessage } from './core/errors';
 import { Live } from './core/live';
 import { Alert } from './core/models';
 import { Theme } from './core/theme';
+import { Brand } from './ui/brand';
 
 @Component({
   selector: 'app-root',
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    HlmButtonImports,
-    HlmSwitchImports,
-    HlmToasterImports,
-  ],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Brand, HlmSwitchImports, HlmToasterImports],
   templateUrl: './app.html',
 })
 export class App {

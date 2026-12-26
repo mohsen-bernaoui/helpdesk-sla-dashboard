@@ -12,6 +12,14 @@ export async function signIn(browser: Browser, username: string): Promise<Page> 
   return page;
 }
 
+export async function demoSignIn(browser: Browser, name: RegExp): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/login');
+  await page.getByRole('button', { name }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  return page;
+}
+
 export async function createTicket(page: Page, subject: string, priority: string): Promise<void> {
   await page.getByRole('link', { name: 'Queue', exact: true }).click();
   await page.getByRole('link', { name: 'New ticket' }).click();

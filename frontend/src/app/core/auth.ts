@@ -77,7 +77,12 @@ function restore(): Session | null {
 
 /** Sends the token to our own API only. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith('/api/') || request.url === '/api/auth/login') {
+  // Open endpoints get no token: an expired one would be refused even there.
+  const open =
+    request.url === '/api/auth/login' ||
+    request.url === '/api/auth/demo' ||
+    request.url.startsWith('/api/public/');
+  if (!request.url.startsWith('/api/') || open) {
     return next(request);
   }
   const auth = inject(Auth);

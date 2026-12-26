@@ -64,6 +64,13 @@ export interface TicketDetail {
   allowedStatuses: Status[];
   comments: { id: number; author: string; body: string; internal: boolean; createdAt: string }[];
   history: { id: number; actor: string; detail: string; createdAt: string }[];
+  /** Present once the ticket has been resolved. The token makes the customer's link. */
+  rating: {
+    token: string;
+    score: number | null;
+    comment: string | null;
+    ratedAt: string | null;
+  } | null;
 }
 
 export interface Queue {
@@ -89,6 +96,22 @@ export interface Dashboard {
   resolvedLastWeek: number;
   metPercent: number | null;
   byPriority: { priority: Priority; tickets: number }[];
+  /** Average score out of 5 over 30 days; null when nobody has answered. */
+  rating: number | null;
+  ratings: number;
+}
+
+export interface DemoAccount {
+  label: string;
+  name: string;
+  username: string;
+  password: string;
+}
+
+export interface SlaDay {
+  date: string;
+  met: number;
+  missed: number;
 }
 
 export interface SlaPolicy {

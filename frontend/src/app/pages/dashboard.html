@@ -12,7 +12,7 @@
   />
 }
 @if (shown(); as s) {
-  <ul class="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border lg:grid-cols-4">
+  <ul class="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border lg:grid-cols-5">
     @for (tile of tiles(); track tile.label) {
       <li class="bg-card">
         <a
@@ -35,6 +35,15 @@
       </span>
       <span class="text-muted-foreground block text-xs">of {{ s.resolvedLastWeek }} resolved</span>
     </li>
+    <li class="bg-card col-span-2 p-4 lg:col-span-1">
+      <span class="text-muted-foreground block text-sm">Customer rating</span>
+      <span class="block text-3xl font-semibold tabular-nums">
+        {{ s.rating === null ? '—' : (s.rating | number: '1.1-1') }}
+      </span>
+      <span class="text-muted-foreground block text-xs"
+        >out of 5, {{ s.ratings }} {{ s.ratings === 1 ? 'answer' : 'answers' }} in 30 days</span
+      >
+    </li>
   </ul>
 } @else if (!summary.error()) {
   <div role="status">
@@ -42,6 +51,39 @@
     <div hlmSkeleton class="h-28 w-full"></div>
   </div>
 }
+
+<section class="bg-card mt-6 rounded-lg border p-4" aria-labelledby="trend-heading">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 id="trend-heading" class="font-semibold">SLA results, last 30 days</h2>
+    @if (auth.isSupervisor()) {
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        [disabled]="exporting()"
+        (click)="exportCsv()"
+      >
+        {{ exporting() ? 'Preparing…' : 'Export CSV' }}
+      </button>
+    }
+  </div>
+  @if (trend.error()) {
+    <app-load-error
+      title="The trend did not load"
+      [error]="trend.error()"
+      (retry)="trend.reload()"
+    />
+  }
+  @if (shownTrend(); as days) {
+    <app-sla-trend [days]="days" />
+  } @else if (!trend.error()) {
+    <div role="status">
+      <span class="sr-only">Loading trend</span>
+      <div hlmSkeleton class="h-44 w-full"></div>
+    </div>
+  }
+</section>
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
   <section class="bg-card rounded-lg border p-4 lg:col-span-3" aria-labelledby="alerts-heading">
@@ -105,10 +147,7 @@
               <span class="tabular-nums">{{ row.tickets }}</span>
             </span>
             <span class="bg-muted mt-1 block h-2 rounded-full" aria-hidden="true">
-              <span
-                class="bg-foreground/70 block h-full rounded-full"
-                [style.width.%]="row.share"
-              ></span>
+              <span class="bg-primary block h-full rounded-full" [style.width.%]="row.share"></span>
             </span>
           </a>
         </li>
