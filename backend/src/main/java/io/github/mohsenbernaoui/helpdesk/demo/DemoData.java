@@ -1,5 +1,6 @@
 package io.github.mohsenbernaoui.helpdesk.demo;
 
+import io.github.mohsenbernaoui.helpdesk.sla.SlaClock;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaMonitor;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaPolicyRepository;
 import io.github.mohsenbernaoui.helpdesk.ticket.CategoryRepository;
@@ -20,6 +21,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -112,6 +114,13 @@ class DemoData implements ApplicationRunner {
             agent.ifPresent(a -> history.save(new TicketHistory(ticket.getId(), "Routing",
                     "Assigned to " + a.getDisplayName(), opened)));
             replay(ticket, seed, opened, agent.map(UserAccount::getDisplayName).orElse("Support"));
+            // Look at each moment a scan would have acted on, so demo alerts carry believable times.
+            Stream.of(SlaClock.values())
+                    .filter(ticket::isRunning)
+                    .flatMap(c -> Stream.of(ticket.atRiskAt(c), ticket.dueAt(c).plusMillis(1)))
+                    .filter(moment -> moment.isBefore(now))
+                    .sorted()
+                    .forEach(moment -> sla.refresh(ticket, moment));
             sla.refresh(ticket, now);
         }
     }
