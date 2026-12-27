@@ -37,6 +37,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'follow/:token',
+    title: 'Your ticket · Helpdesk',
+    loadComponent: () => import('./pages/follow').then((m) => m.FollowPage),
+  },
+  {
     path: 'rate/:token',
     title: 'Rate our help · Helpdesk',
     loadComponent: () => import('./pages/rate').then((m) => m.RatePage),

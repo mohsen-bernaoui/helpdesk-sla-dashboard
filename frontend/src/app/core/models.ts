@@ -62,7 +62,16 @@ export interface TicketDetail {
   description: string;
   customerEmail: string;
   allowedStatuses: Status[];
-  comments: { id: number; author: string; body: string; internal: boolean; createdAt: string }[];
+  comments: {
+    id: number;
+    author: string;
+    body: string;
+    internal: boolean;
+    fromCustomer: boolean;
+    createdAt: string;
+  }[];
+  /** Makes the private link the customer follows the ticket on. */
+  customerToken: string;
   history: { id: number; actor: string; detail: string; createdAt: string }[];
   /** Present once the ticket has been resolved. The token makes the customer's link. */
   rating: {

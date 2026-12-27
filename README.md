@@ -42,6 +42,8 @@ To see live updates, open two browser windows, one per user, and create a ticket
 - **Queue:** countdowns with a bar showing how much of the time is used, filters that live in the address bar,
   and paging.
 - **Ticket page:** replies and internal notes, status changes, reassignment and a history of who did what.
+- **Customer's own page:** every ticket has a private link. Without an account, the customer sees its progress and
+  the public replies (never internal notes) and answers; a ticket that was waiting on them goes back to the team.
 - **Customer ratings:** a resolved ticket gets a private link. The customer scores it from 1 to 5 without an
   account, once, and the average appears on the dashboard. There is no email sending: the agent copies the link.
 - **SLA reports:** a 30-day chart of met and missed targets, and a CSV export for supervisors.
@@ -51,6 +53,10 @@ To see live updates, open two browser windows, one per user, and create a ticket
 | Ticket queue | Ticket |
 |---|---|
 | ![Queue with time left per ticket](docs/screenshots/queue.png) | ![Ticket with conversation, deadlines and history](docs/screenshots/ticket.png) |
+
+| Customer's page | |
+|---|---|
+| ![A customer following their ticket and answering](docs/screenshots/follow.png) | No account needed: the link itself is the key. |
 
 | Sign in | Customer rating |
 |---|---|
@@ -84,6 +90,7 @@ flowchart LR
 | Tickets arriving together should not pile onto one agent | Routing locks the team row while it chooses |
 | Deadline rules must be testable without waiting | All time comes from an injected `Clock` |
 | Redis goes down | The queue is read from PostgreSQL instead |
+| A customer must follow and answer without an account | The same kind of 256-bit link, limited to public replies, with at most ten unanswered messages in a row |
 | A customer must rate without an account | The link carries 256 random bits; it shows only the subject and works once |
 | A rating should not make an agent's open edit look stale | Ratings live in their own table, outside the ticket's version |
 | A ticket subject could run as a formula in a spreadsheet | The CSV export quotes every text cell and defuses leading `=`, `+`, `-` and `@` |
@@ -97,9 +104,9 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test   # w
 ```
 
 The backend tests cover the SLA rules at their exact boundaries, routing, roles, stale updates, concurrent creation,
-overlapping scans, cache invalidation, rating links, the report and its export, and WebSocket delivery, including
+overlapping scans, cache invalidation, customer and rating links, the report and its export, and WebSocket delivery, including
 refused and forged messages. The browser tests cover live updates between two users, a real breach alert, a ticket's
-lifecycle, a customer rating, the export and accessibility in both themes.
+lifecycle, a customer's answer and rating, the export and accessibility in both themes.
 
 GitHub Actions runs all three on every push and then publishes the images
 `ghcr.io/mohsen-bernaoui/helpdesk-api` and `ghcr.io/mohsen-bernaoui/helpdesk-web`.

@@ -1,9 +1,8 @@
 package io.github.mohsenbernaoui.helpdesk.rating;
 
-import java.security.SecureRandom;
+import io.github.mohsenbernaoui.helpdesk.LinkToken;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -18,8 +17,6 @@ public class Ratings {
     record Request(long ticketId, String subject, String status, Integer score) {
     }
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private final JdbcClient db;
 
     Ratings(JdbcClient db) {
@@ -28,10 +25,8 @@ public class Ratings {
 
     /** Makes the customer's link. Resolving a reopened ticket again keeps the first one. */
     public void invite(long ticketId) {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
         db.sql("insert into ticket_rating (ticket_id, token) values (?, ?) on conflict (ticket_id) do nothing")
-                .params(ticketId, Base64.getUrlEncoder().withoutPadding().encodeToString(bytes))
+                .params(ticketId, LinkToken.random())
                 .update();
     }
 

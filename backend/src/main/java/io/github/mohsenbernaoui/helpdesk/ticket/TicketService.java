@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class TicketService {
 
+    private static final int MAX_UNANSWERED = 10;
+
     public enum StatusFilter {
         ACTIVE, ALL, OPEN, IN_PROGRESS, WAITING_ON_CUSTOMER, RESOLVED, CLOSED;
 
@@ -165,6 +167,65 @@ public class TicketService {
         return saved(ticket, now);
     }
 
+    @Transactional(readOnly = true)
+    public CustomerView forCustomer(String token) {
+        return view(tickets.findById(ticketId(token)).orElseThrow(TicketService::badLink));
+    }
+
+    /** The customer's answer puts a waiting or resolved ticket back in the team's hands. */
+    @Transactional
+    public CustomerView customerReply(String token, String body) {
+        var ticket = tickets.lockById(ticketId(token)).orElseThrow(TicketService::badLink);
+        Instant now = clock.instant();
+        sla.recordBreaches(ticket, now);
+        ticket.customerReplied(now);
+        if (unanswered(ticket.getId()) >= MAX_UNANSWERED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "We have your messages. Please wait for our team to answer.");
+        }
+        comments.save(TicketComment.fromCustomer(ticket.getId(), ticket.getCustomerName(), body, now));
+        var from = ticket.getStatus();
+        if (from == TicketStatus.WAITING_ON_CUSTOMER || from == TicketStatus.RESOLVED) {
+            ticket.changeStatus(TicketStatus.IN_PROGRESS, now);
+            log(ticket, ticket.getCustomerName(),
+                    "Replied, which moved it from " + from.label() + " to " + ticket.getStatus().label(), now);
+        }
+        saved(ticket, now);
+        return view(ticket);
+    }
+
+    private long ticketId(String token) {
+        return tickets.idByCustomerToken(token).orElseThrow(TicketService::badLink);
+    }
+
+    /** Customer messages since the team last answered. */
+    private long unanswered(Long ticketId) {
+        long count = 0;
+        for (var comment : comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticketId)) {
+            if (!comment.isInternal()) {
+                count = comment.isFromCustomer() ? count + 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    /** Only what the customer may see: no internal notes, no staff names, no history. */
+    private CustomerView view(Ticket ticket) {
+        var messages = comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId()).stream()
+                .filter(c -> !c.isInternal())
+                .map(c -> new CustomerView.Message(c.isFromCustomer(),
+                        c.isFromCustomer() ? c.getAuthor() : "Support team", c.getBody(), c.getCreatedAt()))
+                .toList();
+        String rating = !ticket.getStatus().isDone() ? null : ratings.of(ticket.getId())
+                .filter(r -> r.score() == null).map(Ratings.Rating::token).orElse(null);
+        return new CustomerView(ticket.getSubject(), ticket.getCustomerName(), ticket.getStatus(),
+                ticket.getCreatedAt(), messages, ticket.getStatus() != TicketStatus.CLOSED, rating);
+    }
+
+    private static ResponseStatusException badLink() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "This ticket link is not valid.");
+    }
+
     private Ticket lockAtVersion(Long id, long version) {
         var ticket = tickets.lockById(id).orElseThrow(TicketService::noSuchTicket);
         if (ticket.getVersion() != version) {
@@ -188,9 +249,9 @@ public class TicketService {
 
     private TicketViews.Detail detail(Ticket ticket) {
         return new TicketViews.Detail(TicketViews.Summary.of(ticket), ticket.getDescription(),
-                ticket.getCustomerEmail(), ticket.getStatus().next(),
+                ticket.getCustomerEmail(), ticket.getCustomerToken(), ticket.getStatus().next(),
                 comments.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId()).stream()
-                        .map(c -> new TicketViews.Comment(c.getId(), c.getAuthor(), c.getBody(), c.isInternal(),
+                        .map(c -> new TicketViews.Comment(c.getId(), c.getAuthor(), c.getBody(), c.isInternal(), c.isFromCustomer(),
                                 c.getCreatedAt()))
                         .toList(),
                 history.findByTicketIdOrderByCreatedAtAscIdAsc(ticket.getId()).stream()

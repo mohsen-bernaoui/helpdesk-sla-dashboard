@@ -41,7 +41,9 @@ import { TicketDetail } from '../core/models';
           >
             <p class="text-muted-foreground text-xs">
               <span class="text-foreground font-medium">{{ comment.author }}</span>
-              · {{ comment.internal ? 'Internal note' : 'Reply' }} ·
+              ·
+              {{ comment.fromCustomer ? 'From the customer' : comment.internal ? 'Internal note' : 'Reply' }}
+              ·
               <time [attr.datetime]="comment.createdAt">{{
                 comment.createdAt | date: 'd MMM, HH:mm'
               }}</time>

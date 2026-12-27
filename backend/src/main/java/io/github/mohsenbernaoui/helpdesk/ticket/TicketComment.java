@@ -16,6 +16,7 @@ public class TicketComment {
     private String author;
     private String body;
     private boolean internal;
+    private boolean fromCustomer;
     private Instant createdAt;
 
     protected TicketComment() {
@@ -29,9 +30,16 @@ public class TicketComment {
         this.createdAt = createdAt;
     }
 
+    public static TicketComment fromCustomer(Long ticketId, String author, String body, Instant createdAt) {
+        var comment = new TicketComment(ticketId, author, body, false, createdAt);
+        comment.fromCustomer = true;
+        return comment;
+    }
+
     public Long getId() { return id; }
     public String getAuthor() { return author; }
     public String getBody() { return body; }
     public boolean isInternal() { return internal; }
+    public boolean isFromCustomer() { return fromCustomer; }
     public Instant getCreatedAt() { return createdAt; }
 }

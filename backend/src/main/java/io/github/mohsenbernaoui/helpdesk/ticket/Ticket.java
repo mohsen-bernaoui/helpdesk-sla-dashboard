@@ -1,5 +1,6 @@
 package io.github.mohsenbernaoui.helpdesk.ticket;
 
+import io.github.mohsenbernaoui.helpdesk.LinkToken;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaClock;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaPolicy;
 import io.github.mohsenbernaoui.helpdesk.sla.SlaState;
@@ -33,6 +34,7 @@ public class Ticket {
     private String description;
     private String customerName;
     private String customerEmail;
+    private String customerToken;
     @Enumerated(EnumType.STRING)
     private Priority priority;
     @Enumerated(EnumType.STRING)
@@ -74,6 +76,7 @@ public class Ticket {
         ticket.description = description;
         ticket.customerName = customerName;
         ticket.customerEmail = customerEmail;
+        ticket.customerToken = LinkToken.random();
         ticket.priority = priority;
         ticket.category = category;
         ticket.team = category.getTeam();
@@ -133,6 +136,14 @@ public class Ticket {
         updatedAt = now;
     }
 
+    /** A message from the customer. It is not a first response: only the team can give one. */
+    public void customerReplied(Instant now) {
+        if (status == TicketStatus.CLOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This ticket is closed.");
+        }
+        updatedAt = now;
+    }
+
     public void assignTo(UserAccount agent, Instant now) {
         assignee = agent;
         updatedAt = now;
@@ -172,6 +183,7 @@ public class Ticket {
     public String getDescription() { return description; }
     public String getCustomerName() { return customerName; }
     public String getCustomerEmail() { return customerEmail; }
+    public String getCustomerToken() { return customerToken; }
     public Priority getPriority() { return priority; }
     public TicketStatus getStatus() { return status; }
     public Category getCategory() { return category; }

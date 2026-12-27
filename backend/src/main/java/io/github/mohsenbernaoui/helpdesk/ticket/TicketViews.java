@@ -27,13 +27,14 @@ public final class TicketViews {
         }
     }
 
-    public record Comment(Long id, String author, String body, boolean internal, Instant createdAt) {
+    public record Comment(Long id, String author, String body, boolean internal, boolean fromCustomer, Instant createdAt) {
     }
 
     public record Event(Long id, String actor, String detail, Instant createdAt) {
     }
 
-    public record Detail(Summary ticket, String description, String customerEmail, List<TicketStatus> allowedStatuses,
+    public record Detail(Summary ticket, String description, String customerEmail, String customerToken,
+            List<TicketStatus> allowedStatuses,
             List<Comment> comments, List<Event> history, Ratings.Rating rating) {
     }
 

@@ -40,6 +40,9 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
     @Query("select t from Ticket t where t.id = :id")
     Optional<Ticket> lockById(Long id);
 
+    @Query("select t.id from Ticket t where t.customerToken = :token")
+    Optional<Long> idByCustomerToken(String token);
+
     /** Skips a ticket somebody else is writing; the next scan picks it up. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
