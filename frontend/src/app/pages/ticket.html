@@ -89,6 +89,24 @@
         </dl>
       </section>
 
+      @if (similar.hasValue() && similar.value().length) {
+        <section class="bg-card rounded-lg border p-4 text-sm" aria-labelledby="similar-heading">
+          <h2 id="similar-heading" class="mb-2 font-semibold">Solved before</h2>
+          <ul class="grid gap-2">
+            @for (s of similar.value(); track s.id) {
+              <li>
+                <a
+                  class="text-primary break-words underline underline-offset-4"
+                  [routerLink]="['/tickets', s.id]"
+                  >#{{ s.id }} {{ s.subject }}</a
+                >
+                <span class="text-muted-foreground block">{{ s.category }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <section class="bg-card rounded-lg border p-4 text-sm" aria-labelledby="customer-heading">
         <h2 id="customer-heading" class="mb-2 font-semibold">Customer</h2>
         <p class="break-words">{{ t.customerName }}</p>

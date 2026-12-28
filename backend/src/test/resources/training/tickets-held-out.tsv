@@ -1,0 +1,48 @@
+Invoice question	MEDIUM	The bill lists a charge we do not recognise
+Invoice question	LOW	Could you email me the receipt for March
+Invoice question	MEDIUM	Our company tax number should appear on invoices
+Invoice question	HIGH	The same amount was taken from the card two times
+Invoice question	LOW	I need the invoice with a new address
+Invoice question	MEDIUM	Invoice total is higher than our quote
+Invoice question	LOW	Where do I find past billing documents
+Invoice question	MEDIUM	We are paying for seats nobody uses
+Refund request	HIGH	The reimbursement you promised has not arrived
+Refund request	MEDIUM	I want my money back for the plan I bought by mistake
+Refund request	MEDIUM	Please return the payment for the cancelled subscription
+Refund request	LOW	When will the refund show on my card
+Refund request	MEDIUM	Credit back the unused months please
+Refund request	HIGH	We cancelled but were charged, send the money back
+Refund request	LOW	Do you offer refunds on yearly plans
+Refund request	MEDIUM	Refund the add-on we never used
+Login problem	HIGH	I am locked out and cannot get into my account
+Login problem	MEDIUM	No code arrives on my phone when signing in
+Login problem	MEDIUM	The reset link for my password has expired
+Login problem	URGENT	None of our staff can sign in today
+Login problem	MEDIUM	Signing in with Google loops back to the start
+Login problem	LOW	I would like to change the password I use
+Login problem	MEDIUM	The authenticator code is not accepted
+Login problem	HIGH	New colleague cannot create a password
+Bug report	MEDIUM	Uploading a file fails with no message
+Bug report	LOW	The menu overlaps the text on my laptop
+Bug report	MEDIUM	Report totals are wrong after the last update
+Bug report	HIGH	The page crashes when I open a large record
+Bug report	MEDIUM	CSV import silently ignores some lines
+Bug report	LOW	There is a spelling mistake in the email we receive
+Bug report	MEDIUM	Times appear one hour off
+Bug report	MEDIUM	Clicking save on the form has no effect
+Service outage	URGENT	Our shop is offline and customers cannot pay
+Service outage	URGENT	Every page shows a server error
+Service outage	HIGH	No webhooks have been delivered since midnight
+Service outage	URGENT	The service is down for all users
+Service outage	HIGH	Nightly reports did not run at all
+Service outage	URGENT	Requests are timing out across production
+Service outage	HIGH	No notification emails are going out
+Service outage	HIGH	Background processing is stuck for everyone
+Account change	HIGH	Someone left the company, please remove their access
+Account change	LOW	We renamed our business, update it
+Account change	MEDIUM	Make my colleague an administrator
+Account change	MEDIUM	We would like to add more users
+Account change	LOW	Please close our workspace at the end of the month
+Account change	MEDIUM	Move ownership to our new manager
+Account change	MEDIUM	Switch our plan to the business tier
+Account change	LOW	Change the profile email to my new one

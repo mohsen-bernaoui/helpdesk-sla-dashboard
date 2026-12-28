@@ -1,0 +1,120 @@
+Invoice question	LOW	The invoice shows the old company address
+Invoice question	MEDIUM	VAT number is missing on our receipt
+Invoice question	HIGH	We were charged twice this month
+Invoice question	MEDIUM	Why is there an extra line on the bill
+Invoice question	LOW	Can you send last year invoices as PDF
+Invoice question	MEDIUM	The total on the invoice does not match the quote
+Invoice question	LOW	Please add a purchase order number to invoices
+Invoice question	MEDIUM	Billing period dates look wrong
+Invoice question	HIGH	Our card was billed a higher amount than agreed
+Invoice question	LOW	Where can I download my receipt
+Invoice question	MEDIUM	Invoice currency should be euros not dollars
+Invoice question	MEDIUM	Tax rate on the invoice is incorrect
+Invoice question	LOW	Change the billing email for invoices
+Invoice question	HIGH	Payment failed and the account will be suspended
+Invoice question	MEDIUM	Charged for more seats than we use
+Invoice question	LOW	Question about the annual billing option
+Invoice question	MEDIUM	Discount code was not applied to the bill
+Invoice question	HIGH	Double payment taken from our bank
+Invoice question	LOW	Need a copy of the latest invoice
+Invoice question	MEDIUM	Unknown charge on the statement
+Refund request	MEDIUM	Please refund the cancelled seats
+Refund request	HIGH	Refund not received after ten days
+Refund request	MEDIUM	We want our money back for the unused months
+Refund request	HIGH	Charged after cancelling, refund the payment
+Refund request	LOW	How long does a refund take
+Refund request	MEDIUM	Refund the duplicate subscription
+Refund request	MEDIUM	Cancel the order and return the money
+Refund request	HIGH	Still waiting for the reimbursement
+Refund request	MEDIUM	I bought the wrong plan and want a refund
+Refund request	LOW	Is a partial refund possible
+Refund request	MEDIUM	Return the fee for the add-on we removed
+Refund request	HIGH	Refund promised last week never arrived
+Refund request	MEDIUM	Please reimburse the unused credit
+Refund request	LOW	What is your refund policy
+Refund request	MEDIUM	Money back for the month the service was down
+Refund request	HIGH	Refund the large payment made by mistake
+Refund request	MEDIUM	Credit the amount back to our card
+Refund request	LOW	Can the refund go to a bank transfer
+Refund request	MEDIUM	Downgrade and refund the difference
+Refund request	HIGH	Urgent reimbursement for an accidental upgrade
+Login problem	HIGH	Cannot sign in after resetting the password
+Login problem	MEDIUM	The two-factor code never arrives
+Login problem	MEDIUM	Password reset email does not come
+Login problem	HIGH	My account is locked after too many attempts
+Login problem	URGENT	Nobody in the team can log in this morning
+Login problem	MEDIUM	Single sign-on redirects back to the login page
+Login problem	LOW	How do I change my password
+Login problem	MEDIUM	Authenticator app codes are rejected
+Login problem	HIGH	Lost the phone used for two-factor sign in
+Login problem	MEDIUM	Session expires every few minutes
+Login problem	MEDIUM	Magic link says it has expired
+Login problem	LOW	Can I stay signed in on this computer
+Login problem	HIGH	Invited user cannot set a password
+Login problem	MEDIUM	Login page says wrong credentials but they are right
+Login problem	MEDIUM	Google sign in button does nothing
+Login problem	HIGH	Administrator locked out of the workspace
+Login problem	MEDIUM	Verification email never received
+Login problem	LOW	Turn off the security code at sign in
+Login problem	HIGH	Cannot access my account since yesterday
+Login problem	MEDIUM	Password is not accepted on mobile
+Bug report	MEDIUM	Export to CSV drops the last row
+Bug report	LOW	Dashboard loads slowly on Monday mornings
+Bug report	URGENT	API returns 500 for large uploads
+Bug report	LOW	Search ignores accented letters
+Bug report	MEDIUM	The save button does nothing on the settings screen
+Bug report	MEDIUM	Dates are shown in the wrong time zone
+Bug report	LOW	A typo in the confirmation message
+Bug report	HIGH	Data disappears after editing a record
+Bug report	MEDIUM	The chart shows the wrong totals
+Bug report	MEDIUM	Attachments fail to upload
+Bug report	LOW	Icons overlap on a small screen
+Bug report	HIGH	The app crashes when opening a report
+Bug report	MEDIUM	Filter does not remember the selection
+Bug report	MEDIUM	Import skips rows without an error
+Bug report	LOW	Dark mode text is hard to read
+Bug report	MEDIUM	Pagination repeats the same items
+Bug report	HIGH	Duplicate records created on every sync
+Bug report	MEDIUM	Sorting by name is broken
+Bug report	LOW	Tooltip stays on screen
+Bug report	MEDIUM	Printing cuts off the right column
+Service outage	URGENT	Checkout page returns an error for everyone
+Service outage	HIGH	Webhook deliveries stopped overnight
+Service outage	URGENT	The whole site is down
+Service outage	URGENT	All requests time out since an hour
+Service outage	URGENT	Production is unavailable for our users
+Service outage	HIGH	Emails are not being sent at all
+Service outage	URGENT	Nothing loads, we see a gateway error
+Service outage	HIGH	Scheduled jobs have not run today
+Service outage	URGENT	Payments cannot be processed by any customer
+Service outage	HIGH	Reports are not generated since last night
+Service outage	URGENT	Service unavailable in the Europe region
+Service outage	HIGH	Integration stopped receiving events
+Service outage	URGENT	Database connection errors across the app
+Service outage	HIGH	API is very slow for all our customers
+Service outage	URGENT	We are losing orders because the shop is offline
+Service outage	HIGH	Notifications stopped for every user
+Service outage	URGENT	Outage: status page shows errors
+Service outage	HIGH	Sync between systems halted completely
+Service outage	URGENT	Error 503 on every page
+Service outage	HIGH	Queue is stuck and nothing is processed
+Account change	LOW	Change the account owner
+Account change	HIGH	Remove access for a former employee
+Account change	LOW	Update our company name
+Account change	MEDIUM	Add five more users to the workspace
+Account change	LOW	Change the email address on my profile
+Account change	MEDIUM	Upgrade our plan to business
+Account change	LOW	Close the account next month
+Account change	MEDIUM	Give a colleague administrator rights
+Account change	LOW	Merge two accounts into one
+Account change	MEDIUM	Transfer the workspace to another owner
+Account change	HIGH	Disable a user who left today
+Account change	LOW	Rename the team in settings
+Account change	MEDIUM	Move our data to the Europe region
+Account change	LOW	Change the language of the account
+Account change	MEDIUM	Downgrade to the free plan
+Account change	LOW	Update the billing contact person
+Account change	MEDIUM	Invite an external auditor
+Account change	LOW	Delete my personal data
+Account change	MEDIUM	Change who receives the security notices
+Account change	LOW	Add our logo to the workspace

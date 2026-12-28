@@ -135,6 +135,19 @@ export interface Category {
   team: string;
 }
 
+/** What the wording of a new ticket points to. Each part is null when nothing stands out. */
+export interface Suggestion {
+  categoryId: number | null;
+  category: string | null;
+  priority: Priority | null;
+}
+
+export interface SimilarTicket {
+  id: number;
+  subject: string;
+  category: string;
+}
+
 export interface Agent {
   id: number;
   displayName: string;

@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
+import org.springframework.data.domain.Limit;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecificationExecutor<Ticket> {
 
@@ -30,6 +31,58 @@ public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecif
 
         long getTickets();
     }
+
+    /** What a ticket said and how it was filed, for learning suggestions. */
+    interface Wording {
+        String getSubject();
+
+        String getDescription();
+
+        String getCategory();
+
+        Priority getPriority();
+    }
+
+    interface Similar {
+        Long getId();
+
+        String getSubject();
+
+        String getCategory();
+    }
+
+    @Query("""
+            select t.subject as subject, t.description as description, t.category.name as category,
+                   t.priority as priority
+            from Ticket t order by t.id desc""")
+    List<Wording> findWording(Limit limit);
+
+    /**
+     * Finished tickets with at least two telling words in common with this text, most shared first and each
+     * subject once. A word is telling unless more than a quarter of all tickets (and more than ten) use it.
+     * Postgres stems the words.
+     */
+    @Query(nativeQuery = true, value = """
+            with word as (
+                select t.id, w from ticket t
+                cross join unnest(tsvector_to_array(to_tsvector('english', t.subject || ' ' || t.description))) as w
+            ), telling as (
+                select w from word
+                where w = any(tsvector_to_array(to_tsvector('english', :text)))
+                group by w
+                having count(*) <= greatest(10, (select count(*) from ticket) / 4)
+            ), shared as (
+                select word.id, count(*) as words from word join telling using (w) group by word.id
+            ), best as (
+                select distinct on (lower(t.subject)) t.id, t.subject, c.name as category, shared.words
+                from shared
+                join ticket t on t.id = shared.id
+                join category c on c.id = t.category_id
+                where t.id <> :id and t.status in ('RESOLVED', 'CLOSED') and shared.words >= 2
+                order by lower(t.subject), shared.words desc, t.id desc
+            )
+            select id, subject, category from best order by words desc, id desc limit 3""")
+    List<Similar> findSimilarResolved(Long id, String text);
 
     @Override
     @EntityGraph(attributePaths = {"category", "team", "assignee"})

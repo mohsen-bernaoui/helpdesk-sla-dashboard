@@ -51,6 +51,16 @@
       ></textarea>
       <hlm-field-error>Describe the problem.</hlm-field-error>
     </div>
+    <div aria-live="polite" class="empty:hidden">
+      @if (pending(); as found) {
+        <div class="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md p-3 text-sm">
+          <p>From the wording: <strong>{{ describe(found) }}</strong></p>
+          <button hlmBtn variant="outline" size="sm" type="button" (click)="use(found)">
+            Use suggestion
+          </button>
+        </div>
+      }
+    </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <div hlmField>
         <label hlmFieldLabel for="category">Category</label>

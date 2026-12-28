@@ -6,6 +6,7 @@
 
 A ticketing system for a support team. New tickets are routed to an agent, each one carries a first-response and a
 resolution deadline, and every signed-in screen updates live when something changes or a deadline is at risk.
+While a ticket is typed, a small model suggests its category and priority.
 
 Built with Java 21, Spring Boot 4, Angular 22, PostgreSQL, Redis and WebSockets (STOMP).
 
@@ -48,6 +49,7 @@ To see live updates, open two browser windows, one per user, and create a ticket
   account, once, and the average appears on the dashboard. There is no email sending: the agent copies the link.
 - **SLA reports:** a 30-day chart of met and missed targets, and a CSV export for supervisors.
 - **Roles:** agents work tickets; supervisors also reassign them, change SLA targets and export reports.
+- **Suggestions from the wording** and **past tickets like this one**, described below.
 - Light and dark themes, keyboard operable, checked with axe against WCAG 2.2 AA.
 
 | Ticket queue | Ticket |
@@ -65,6 +67,23 @@ To see live updates, open two browser windows, one per user, and create a ticket
 | Dark theme |
 |---|
 | ![The dashboard in the dark theme](docs/screenshots/dashboard-dark.png) |
+
+## Help from past tickets
+
+| Suggested while typing | Solved before |
+|---|---|
+| ![A category and priority offered for a billing complaint](docs/screenshots/suggestion.png) | ![A finished ticket about the same problem, linked beside an open one](docs/screenshots/solved-before.png) |
+
+**Category and priority.** A naive Bayes classifier, written in under a hundred lines of Java, offers both while the
+ticket is typed. The agent applies them with a button or ignores them. It starts from 120 example sentences and
+learns again every ten minutes from how tickets were actually filed, so it needs no model file or outside service.
+
+On 48 sentences kept out of training it picks the category 44 times (always guessing the same one gets 8) and the
+priority 38 times (21). I wrote the examples and the test sentences, so real tickets will score lower.
+
+**Solved before.** The ticket page links up to three finished tickets that share at least two telling words with it,
+each subject once. PostgreSQL stems the words, and words used by a large share of all tickets do not count. It
+matches words, so a problem described in entirely different terms is missed, and it reads every ticket each time.
 
 ## How it fits together
 
@@ -106,7 +125,7 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test   # w
 The backend tests cover the SLA rules at their exact boundaries, routing, roles, stale updates, concurrent creation,
 overlapping scans, cache invalidation, customer and rating links, the report and its export, and WebSocket delivery, including
 refused and forged messages. The browser tests cover live updates between two users, a real breach alert, a ticket's
-lifecycle, a customer's answer and rating, the export and accessibility in both themes.
+lifecycle, a customer's answer and rating, the suggestions and past tickets, the export and accessibility in both themes.
 
 GitHub Actions runs all three on every push and then publishes the images
 `ghcr.io/mohsen-bernaoui/helpdesk-api` and `ghcr.io/mohsen-bernaoui/helpdesk-web`.

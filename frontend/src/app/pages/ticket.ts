@@ -22,7 +22,7 @@ import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
 import { Auth } from '../core/auth';
 import { errorMessage } from '../core/errors';
 import { lastValue } from '../core/last-value';
-import { Agent, Status, TicketDetail, TicketSummary } from '../core/models';
+import { Agent, SimilarTicket, Status, TicketDetail, TicketSummary } from '../core/models';
 import { reloadOnChange } from '../core/reload-on-change';
 import { PriorityBadge, SlaBadge, StatusBadge } from '../ui/badges';
 import { LoadError } from '../ui/load-error';
@@ -58,6 +58,10 @@ export class TicketPage {
   );
   protected readonly agents = httpResource<Agent[]>(() =>
     this.auth.isSupervisor() ? '/api/users/agents' : undefined,
+  );
+
+  protected readonly similar = httpResource<SimilarTicket[]>(
+    () => `/api/tickets/${encodeURIComponent(this.id())}/similar`,
   );
 
   protected readonly shown = lastValue<TicketDetail>(this.detail, () => this.id());
